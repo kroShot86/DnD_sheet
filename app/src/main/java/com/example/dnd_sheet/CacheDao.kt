@@ -11,6 +11,9 @@ interface CacheDao {
     @Query("SELECT * FROM cached_items")
     suspend fun getAllItems(): List<CachedItemEntity>
 
+    @Query("SELECT * FROM cached_items WHERE name LIKE '%' || :query || '%' ORDER BY name ASC LIMIT :limit")
+    suspend fun searchItems(query: String, limit: Int): List<CachedItemEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItems(items: List<CachedItemEntity>)
 
@@ -25,6 +28,13 @@ interface CacheDao {
 
     @Query("SELECT * FROM cached_spells")
     suspend fun getAllSpells(): List<CachedSpellEntity>
+
+    @Query("""
+        SELECT * FROM cached_spells
+        WHERE nameRu LIKE '%' || :query || '%' OR nameEn LIKE '%' || :query || '%'
+        ORDER BY nameRu ASC LIMIT :limit
+    """)
+    suspend fun searchSpells(query: String, limit: Int): List<CachedSpellEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSpells(spells: List<CachedSpellEntity>)

@@ -20,10 +20,17 @@ class CatalogCacheRepository @Inject constructor(
     companion object {
         const val KEY_ITEMS = "items"
         const val KEY_SPELLS = "spells"
+        const val SEARCH_LIMIT = 10
     }
 
     suspend fun getItems(): CachedList<ItemDto> {
         val items = cacheDao.getAllItems().map { it.toDto() }
+        val meta = cacheDao.getMeta(KEY_ITEMS)
+        return CachedList(items, meta?.lastUpdated, meta?.lastError)
+    }
+
+    suspend fun searchItems(query: String): CachedList<ItemDto> {
+        val items = cacheDao.searchItems(query, SEARCH_LIMIT).map { it.toDto() }
         val meta = cacheDao.getMeta(KEY_ITEMS)
         return CachedList(items, meta?.lastUpdated, meta?.lastError)
     }
@@ -44,6 +51,12 @@ class CatalogCacheRepository @Inject constructor(
 
     suspend fun getSpells(): CachedList<SpellDto> {
         val spells = cacheDao.getAllSpells().map { it.toDto() }
+        val meta = cacheDao.getMeta(KEY_SPELLS)
+        return CachedList(spells, meta?.lastUpdated, meta?.lastError)
+    }
+
+    suspend fun searchSpells(query: String): CachedList<SpellDto> {
+        val spells = cacheDao.searchSpells(query, SEARCH_LIMIT).map { it.toDto() }
         val meta = cacheDao.getMeta(KEY_SPELLS)
         return CachedList(spells, meta?.lastUpdated, meta?.lastError)
     }

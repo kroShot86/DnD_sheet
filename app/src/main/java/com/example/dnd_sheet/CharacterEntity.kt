@@ -2,7 +2,6 @@ package com.example.dnd_sheet.Data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Models.*
 
 @Entity(tableName = "characters")
@@ -36,14 +35,8 @@ data class CharacterEntity(
     val proficiencies: String,
 
 
-    val inventory: List<Item>,
-    val skills: List<Skill>,
-    val attacks: List<Attack>,
-    val spells: List<Spell>,
-    val spellSlots: Map<SpellLevel, SpellSlots>,
     val proficientSaves: List<StatType>,
     val saveExtraBonuses: Map<StatType, Int>,
-    val features: List<Feature>,
 
     val sortOrder: Int = 0
 )

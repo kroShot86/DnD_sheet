@@ -32,10 +32,6 @@ class SpellSearchViewModel @Inject constructor(
     private val cacheRepository: CatalogCacheRepository
 ) : ViewModel() {
 
-    private var allSpells: List<SpellDto> = emptyList()
-    private var lastUpdated: Long? = null
-    private var lastError: String? = null
-    private var isStale = true
     private var searchJob: Job? = null
 
     private val _searchQuery = MutableStateFlow("")
@@ -52,15 +48,6 @@ class SpellSearchViewModel @Inject constructor(
                     else triggerSearch(query)
                 }
         }
-        viewModelScope.launch {
-            val cached = cacheRepository.getSpells()
-            allSpells = cached.data
-            lastUpdated = cached.lastUpdated
-            lastError = cached.lastError
-            isStale = true
-            emitForCurrentQuery()
-            refresh()
-        }
     }
 
     fun onQueryChange(query: String) {
@@ -71,34 +58,30 @@ class SpellSearchViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = SpellUiState.Loading
             val result = cacheRepository.refreshSpells()
-            val cached = cacheRepository.getSpells()
-            allSpells = cached.data
-            lastUpdated = cached.lastUpdated
-            lastError = cached.lastError
-            isStale = result.isFailure
-            emitForCurrentQuery()
+            val query = _searchQuery.value
+
+            if (result.isFailure) {
+                _uiState.value = SpellUiState.Error(
+                    result.exceptionOrNull()?.message ?: "Не удалось обновить данные"
+                )
+                return@launch
+            }
+
+            if (query.isBlank()) _uiState.value = SpellUiState.Idle
+            else triggerSearch(query)
         }
     }
 
     private fun triggerSearch(query: String) {
         searchJob?.cancel()
-        searchJob = viewModelScope.launch { emitForCurrentQuery() }
-    }
-
-    private fun emitForCurrentQuery() {
-        val query = _searchQuery.value
-        if (query.isBlank()) {
-            _uiState.value = SpellUiState.Idle
-            return
+        searchJob = viewModelScope.launch {
+            val cached = cacheRepository.searchSpells(query)
+            _uiState.value = SpellUiState.Success(
+                spells = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = cached.lastError != null,
+                errorMessage = cached.lastError
+            )
         }
-        val filtered = allSpells.filter {
-            it.nameRu.contains(query, ignoreCase = true) || it.nameEn.contains(query, ignoreCase = true)
-        }.take(10)
-        _uiState.value = SpellUiState.Success(
-            spells = filtered,
-            lastUpdated = lastUpdated,
-            isStale = isStale,
-            errorMessage = lastError
-        )
     }
 }

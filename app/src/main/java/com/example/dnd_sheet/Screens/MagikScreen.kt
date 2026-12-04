@@ -153,13 +153,16 @@ fun MagikScreen(
             ) {
                 items(SpellLevel.entries.filter { it != SpellLevel.CANTRIP }) { level ->
                     val slots = character.spellSlots[level] ?: SpellSlots(max = 0, used = 0)
-                    SpellSlotCard(
-                        level = level,
-                        slots = slots,
-                        onEdit = { slotToEdit = level },
-                        onUse = { onUseSlot(level) },
-                        onRestore = { onRestoreSlot(level) }
-                    )
+
+                    if (slots.max > 0) {
+                        SpellSlotCard(
+                            level = level,
+                            slots = slots,
+                            onEdit = { slotToEdit = level },
+                            onUse = { onUseSlot(level) },
+                            onRestore = { onRestoreSlot(level) }
+                        )
+                    }
                 }
             }
 
@@ -326,7 +329,11 @@ fun SpellSlotCard(
                             .background(if (isAvailable) TextCyan else Color.Transparent)
                             .border(1.dp, TextCyan, CircleShape)
                             .clickable {
-                                if (isAvailable) onUse() else onRestore()
+                                if (isAvailable) {
+                                    if (slots.used < slots.max) onUse()
+                                } else {
+                                    if (slots.used > 0) onRestore()
+                                }
                             }
                     )
                 }

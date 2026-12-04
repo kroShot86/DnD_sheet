@@ -32,10 +32,6 @@ class ItemSearchViewModel @Inject constructor(
     private val cacheRepository: CatalogCacheRepository
 ) : ViewModel() {
 
-    private var allItems: List<ItemDto> = emptyList()
-    private var lastUpdated: Long? = null
-    private var lastError: String? = null
-    private var isStale = true
     private var searchJob: Job? = null
 
     private val _searchQuery = MutableStateFlow("")
@@ -52,16 +48,6 @@ class ItemSearchViewModel @Inject constructor(
                     else triggerSearch(query)
                 }
         }
-
-        viewModelScope.launch {
-            val cached = cacheRepository.getItems()
-            allItems = cached.data
-            lastUpdated = cached.lastUpdated
-            lastError = cached.lastError
-            isStale = true
-            emitForCurrentQuery()
-            refresh()
-        }
     }
 
     fun onQueryChange(query: String) {
@@ -72,34 +58,30 @@ class ItemSearchViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = ItemUiState.Loading
             val result = cacheRepository.refreshItems()
-            val cached = cacheRepository.getItems()
-            allItems = cached.data
-            lastUpdated = cached.lastUpdated
-            lastError = cached.lastError
-            isStale = result.isFailure
-            emitForCurrentQuery()
+            val query = _searchQuery.value
+
+            if (result.isFailure) {
+                _uiState.value = ItemUiState.Error(
+                    result.exceptionOrNull()?.message ?: "Не удалось обновить данные"
+                )
+                return@launch
+            }
+
+            if (query.isBlank()) _uiState.value = ItemUiState.Idle
+            else triggerSearch(query)
         }
     }
 
     private fun triggerSearch(query: String) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            emitForCurrentQuery()
+            val cached = cacheRepository.searchItems(query)
+            _uiState.value = ItemUiState.Success(
+                items = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = cached.lastError != null,
+                errorMessage = cached.lastError
+            )
         }
-    }
-
-    private fun emitForCurrentQuery() {
-        val query = _searchQuery.value
-        if (query.isBlank()) {
-            _uiState.value = ItemUiState.Idle
-            return
-        }
-        val filtered = allItems.filter { it.name.contains(query, ignoreCase = true) }.take(10)
-        _uiState.value = ItemUiState.Success(
-            items = filtered,
-            lastUpdated = lastUpdated,
-            isStale = isStale,
-            errorMessage = lastError
-        )
     }
 }

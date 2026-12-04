@@ -12,6 +12,12 @@ interface CharacterDao {
     @Query("SELECT * FROM characters WHERE id = :id")
     fun getCharacterFlow(id: Long): Flow<CharacterEntity?>
 
+    @Query("SELECT * FROM characters WHERE id = :id")
+    suspend fun getCharacterOnce(id: Long): CharacterEntity?
+
+    @Query("SELECT MAX(sortOrder) FROM characters")
+    suspend fun getMaxSortOrder(): Int?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(character: CharacterEntity)
 
@@ -27,5 +33,4 @@ interface CharacterDao {
     suspend fun updateMany(characters: List<CharacterEntity>) {
         characters.forEach { insertOrUpdate(it) }
     }
-
 }

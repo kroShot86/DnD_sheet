@@ -20,6 +20,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+
+        val isTestMode = (System.getenv("DND_TEST_MODE") ?: "false").toBoolean()
+        buildConfigField("boolean", "IS_TEST_MODE", isTestMode.toString())
+
+        val mockScenario = System.getenv("DND_MOCK_SCENARIO") ?: "NONE"
+        buildConfigField("String", "MOCK_SCENARIO", "\"$mockScenario\"")
     }
 
     buildTypes {
@@ -35,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
 }
@@ -89,6 +97,7 @@ dependencies {
     implementation("io.ktor:ktor-client-content-negotiation:3.1.1")
     implementation("io.ktor:ktor-serialization-kotlinx-json:3.1.1")
     implementation("io.ktor:ktor-client-logging:3.1.1")
+    implementation("io.ktor:ktor-client-mock:3.1.1")
 
 
     implementation("androidx.compose.material:material-icons-extended")
@@ -111,4 +120,7 @@ dependencies {
 
     // Room Testing (для проверки миграций в тестах)
     androidTestImplementation("androidx.room:room-testing:$roomVersion")
+
+
+
 }

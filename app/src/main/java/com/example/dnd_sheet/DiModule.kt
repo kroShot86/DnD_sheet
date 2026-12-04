@@ -26,4 +26,7 @@ object AppModule {
     @Provides
     fun provideCacheDao(db: AppDatabase): CacheDao = db.cacheDao()
 
+    @Provides
+    fun provideCharacterDetailDao(db: AppDatabase): CharacterDetailDao = db.characterDetailDao()
+
 }

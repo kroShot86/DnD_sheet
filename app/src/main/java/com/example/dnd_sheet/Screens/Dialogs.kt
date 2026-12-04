@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.dnd_sheet.DangerRed
 import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
@@ -291,6 +292,60 @@ fun DeleteAttackDialog(
 }
 
 
+@Composable
+fun LongRestDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xE6151010),
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                text = "🌙 Продолжительный отдых",
+                color = GoldText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Text(
+                text = "Вы совершаете длительный отдых. Это действие:\n\n" +
+                        "• Восстановит здоровье до максимума\n" +
+                        "• Восстановит все кости хитов\n" +
+                        "• Восстановит все ячейки заклинаний\n\n" +
+                        "Продолжить?",
+                color = Color.LightGray,
+                fontSize = 14.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldText,
+                    contentColor = Color.Black
+                )
+            ) {
+                Text("Завершить отдых", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                border = BorderStroke(1.dp, Color.Gray)
+            ) {
+                Text("Отмена", color = Color.LightGray)
+            }
+        }
+    )
+}
+
+
 //InventoryScreen диалоги
 @Composable
 fun ItemDialog(
@@ -304,7 +359,7 @@ fun ItemDialog(
     var newCount by remember { mutableStateOf(itemToEdit?.count?.toString() ?: "1") }
     var newType by remember { mutableStateOf(itemToEdit?.itemType ?: Type.WEAPONS) }
 
-    // Специфичные поля для разных типов
+
     var weaponDamage by remember { mutableStateOf((itemToEdit as? Weapon)?.damage ?: "") }
     var weaponDamageType by remember { mutableStateOf((itemToEdit as? Weapon)?.damageType ?: "") }
     var armorClass by remember { mutableStateOf((itemToEdit as? Armor)?.armorClass?.toString() ?: "") }
@@ -359,7 +414,7 @@ fun ItemDialog(
                     is ItemUiState.Error -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { itemSearchViewModel.retry() }) {
+                            TextButton(onClick = { itemSearchViewModel.refresh() }) {
                                 Text("Повторить", color = GoldText)
                             }
                         }
@@ -402,6 +457,12 @@ fun ItemDialog(
                                 }
                             }
                         }
+                        CacheStatusRow(
+                            lastUpdated = state.lastUpdated,
+                            isStale = state.isStale,
+                            errorMessage = state.errorMessage,
+                            onRefresh = { itemSearchViewModel.refresh() }
+                        )
                     }
                     else -> {}
                 }
@@ -737,16 +798,14 @@ fun DeleteItemDialog(
 @Composable
 fun SpellDialog(
     spellToEdit: Spell? = null,
-    searchViewModel: SpellSearchViewModel,
+    uiState: SpellUiState,
+    onQueryChange: (String) -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (Spell) -> Unit
 ) {
-    var currentSpell by remember(spellToEdit) {
-        mutableStateOf(spellToEdit ?: Spell())
-    }
-
+    var currentSpell by remember(spellToEdit) { mutableStateOf(spellToEdit ?: Spell()) }
     var expanded by remember { mutableStateOf(false) }
-    val uiState by searchViewModel.uiState.collectAsState()
 
 
     AlertDialog(
@@ -772,7 +831,7 @@ fun SpellDialog(
                     value = currentSpell.name,
                     onValueChange = { newValue ->
                         currentSpell = currentSpell.copy(name = newValue)
-                        searchViewModel.onQueryChange(newValue)
+                        onQueryChange(newValue)
                     },
                     label = { Text("Название") },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -794,7 +853,7 @@ fun SpellDialog(
                     is SpellUiState.Error -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { searchViewModel.retry() }) {
+                            TextButton(onClick = { onRefresh() }) {
                                 Text("Повторить", color = TextCyan)
                             }
                         }
@@ -836,7 +895,7 @@ fun SpellDialog(
                                                 duration = dto.duration,
                                                 level = parsedLevel
                                             )
-                                            searchViewModel.onQueryChange("")
+                                            onQueryChange("")
 
                                         }
                                     )
@@ -1138,3 +1197,49 @@ fun FeatureDialog(
     )
 }
 
+@Composable
+fun CacheStatusRow(
+    lastUpdated: Long?,
+    isStale: Boolean,
+    errorMessage: String?,
+    onRefresh: () -> Unit
+) {
+    val formatter = remember {
+        java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+    }
+    val updatedText = lastUpdated?.takeIf { it > 0 }
+        ?.let { formatter.format(java.util.Date(it)) }
+        ?: "никогда"
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            if (isStale) {
+                Text(
+                    "⚠ Данные могут быть устаревшими",
+                    color = Color(0xFFFFB74D),
+                    fontSize = 11.sp
+                )
+            }
+            Text(
+                "Обновлено: $updatedText",
+                color = Color.Gray,
+                fontSize = 11.sp
+            )
+            if (errorMessage != null) {
+                Text(
+                    "Ошибка: $errorMessage",
+                    color = Color(0xFFFF5252),
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        TextButton(onClick = onRefresh) {
+            Text("Обновить", color = Color(0xFFFFD700), fontSize = 11.sp)
+        }
+    }
+}

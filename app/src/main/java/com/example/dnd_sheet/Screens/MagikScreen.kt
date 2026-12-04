@@ -37,12 +37,15 @@ import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import com.example.dnd_sheet.R
 import androidx.compose.ui.text.style.TextOverflow
-
+import androidx.hilt.navigation.compose.hiltViewModel
 
 
 @Composable
 fun MagikScreen(
     character: CharacterAttributes,
+    spellUiState: SpellUiState,
+    onSpellQueryChange: (String) -> Unit,
+    onSpellRefresh: () -> Unit,
     onAddSpell: (Spell) -> Unit,
     onUpdateSpell: (Spell) -> Unit,
     onRemoveSpell: (Long) -> Unit,
@@ -50,11 +53,10 @@ fun MagikScreen(
     onUpdateSlot: (SpellLevel, Int) -> Unit,
     onUseSlot: (SpellLevel) -> Unit,
     onRestoreSlot: (SpellLevel) -> Unit,
-    onLongRest: () -> Unit,
+    reset: () -> Unit,
     toBack: () -> Unit
 ) {
 
-    val searchViewModel: SpellSearchViewModel = viewModel()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var spellToEdit by remember { mutableStateOf<Spell?>(null) }
@@ -62,6 +64,8 @@ fun MagikScreen(
     var slotToEdit by remember { mutableStateOf<SpellLevel?>(null) }
 
     val spellsByLevel = character.spells.groupBy { it.level }
+
+    var showLongRestDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -136,8 +140,10 @@ fun MagikScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("🔮 Ячейки", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCyan)
-                TextButton(onClick = onLongRest) {
-                    Text("Долгий отдых", color = GoldAccent, fontSize = 12.sp)
+                TextButton(
+                    onClick = { showLongRestDialog = true }
+                ) {
+                    Text("Продолжительный отдых", color = GoldAccent, fontSize = 12.sp)
                 }
             }
 
@@ -223,7 +229,9 @@ fun MagikScreen(
     if (showAddDialog) {
         SpellDialog(
             spellToEdit = null,
-            searchViewModel = searchViewModel,
+            uiState = spellUiState,
+            onQueryChange = onSpellQueryChange,
+            onRefresh = onSpellRefresh,
             onDismiss = { showAddDialog = false },
             onSave = { onAddSpell(it) }
         )
@@ -232,7 +240,9 @@ fun MagikScreen(
     if (spellToEdit != null) {
         SpellDialog(
             spellToEdit = spellToEdit,
-            searchViewModel = searchViewModel,
+            uiState = spellUiState,
+            onQueryChange = onSpellQueryChange,
+            onRefresh = onSpellRefresh,
             onDismiss = { spellToEdit = null },
             onSave = { onUpdateSpell(it); spellToEdit = null }
         )
@@ -262,6 +272,13 @@ fun MagikScreen(
             currentMax = currentMax,
             onDismiss = { slotToEdit = null },
             onSave = { onUpdateSlot(slotToEdit!!, it); slotToEdit = null }
+        )
+    }
+
+    if (showLongRestDialog) {
+        LongRestDialog(
+            onDismiss = { showLongRestDialog = false },
+            onConfirm = { reset() }
         )
     }
 }
@@ -324,6 +341,7 @@ fun SpellSlotCard(
             )
         }
     }
+
 }
 
 
@@ -465,6 +483,9 @@ fun PreviewMagikScreen() {
     DnD_sheetTheme {
         MagikScreen(
             character = CharacterAttributes(nickname = "Арагорн"),
+            spellUiState = SpellUiState.Idle,
+            onSpellQueryChange = {},
+            onSpellRefresh = {},
             onAddSpell = {},
             onUpdateSpell = {},
             onRemoveSpell = {},
@@ -472,7 +493,7 @@ fun PreviewMagikScreen() {
             onUpdateSlot = { _, _ -> },
             onUseSlot = {},
             onRestoreSlot = {},
-            onLongRest = {},
+            reset = {},
             toBack = {}
         )
     }

@@ -1,7 +1,10 @@
 package com.example.dnd_sheet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
@@ -17,6 +20,7 @@ import com.example.dnd_sheet.Screens.HistoryScreen
 import com.example.dnd_sheet.Screens.MagikScreen
 import com.example.dnd_sheet.Screens.SkillsScreen
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import com.example.dnd_sheet.Screens.SpellSearchViewModel
 
 
 @Serializable
@@ -43,6 +47,7 @@ data class FeaturesScreenRoute(val characterId: Long) : NavKey
 @Composable
 fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
     val backStack = rememberNavBackStack(MainScreenRoute)
+    val characters by characterViewModel.charactersState.collectAsState()
 
     NavDisplay(
         backStack = backStack,
@@ -55,7 +60,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
 
             entry<MainScreenRoute> {
                 MainScreen(
-                    characters = characterViewModel.getListCharacters(),
+                    characters = characters,
                     onAddCharacter = { characterViewModel.addCharacter() },
                     onCharacterClick = { id -> backStack.add(CharacterScreenRoute(id)) },
                     onRemoveCharacter = { id -> characterViewModel.removeCharacter(id) },
@@ -64,7 +69,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry<CharacterScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null) {
                     CharacterScreen(
                         character = character,
@@ -93,7 +98,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry<InventoryScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null){
                     InventoryScreen(
                         character = character,
@@ -108,7 +113,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry <SkillsScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null){
                     SkillsScreen(
                         character = character,
@@ -123,7 +128,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry <HistoryScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null){
                     HistoryScreen(
                         character = character,
@@ -139,10 +144,17 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry <MagikScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null){
+
+                    val spellViewModel: SpellSearchViewModel = hiltViewModel()
+                    val spellUiState by spellViewModel.uiState.collectAsState()
+
                     MagikScreen(
                         character = character,
+                        spellUiState = spellUiState,
+                        onSpellQueryChange = { query -> spellViewModel.onQueryChange(query) },
+                        onSpellRefresh = { spellViewModel.refresh() },
                         onAddSpell = { spell -> characterViewModel.addSpell(route.characterId, spell) },
                         onUpdateSpell = { spell -> characterViewModel.updateSpell(route.characterId, spell) },
                         onRemoveSpell = { spellId -> characterViewModel.removeSpell(route.characterId, spellId) },
@@ -160,7 +172,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
                                 characterViewModel.updateSpellSlot(route.characterId, level, newUsed = current.used - 1)
                             }
                         },
-                        onLongRest = { characterViewModel.resetSpellSlots(route.characterId) },
+                        reset = { characterViewModel.reset(route.characterId) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }
@@ -168,7 +180,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
 
 
             entry <FeaturesScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val character = characters.find { it.id == route.characterId }
                 if (character != null){
                     FeaturesScreen(
                         character = character,
@@ -184,6 +196,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
                         onRemoveFeature = { featureId ->
                             characterViewModel.removeFeature(route.characterId, featureId)
                         },
+                        onMoveFeature = { from, to -> characterViewModel.moveFeature(route.characterId, from, to) },
                         toBack = { backStack.removeLastOrNull() },
                     )
                 }

@@ -45,6 +45,7 @@ import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +70,7 @@ fun InventoryScreen(
     var itemToDelete by remember { mutableStateOf<Item?>(null) }
 
     val itemSearchViewModel: ItemSearchViewModel = viewModel()
+    val focusManager = LocalFocusManager.current
 
     Box (modifier = Modifier.clearFocusOnTap()) {
         Image(
@@ -221,6 +223,7 @@ fun InventoryScreen(
                                         if (realFromIndex != -1 && realToIndex != -1) {
                                             moveItem(realFromIndex, realToIndex)
                                         }
+                                        focusManager.clearFocus()
                                     },
                                     enabled = canMoveUp,
                                     modifier = Modifier.size(24.dp).padding(bottom = 2.dp)
@@ -236,6 +239,7 @@ fun InventoryScreen(
                                         if (realFromIndex != -1 && realToIndex != -1) {
                                             moveItem(realFromIndex, realToIndex)
                                         }
+                                        focusManager.clearFocus()
                                     },
                                     enabled = canMoveDown,
                                     modifier = Modifier.size(24.dp).padding(top = 1.dp)

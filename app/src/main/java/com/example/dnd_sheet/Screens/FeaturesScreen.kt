@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
@@ -43,11 +44,14 @@ fun FeaturesScreen(
     onAddFeature: (Feature) -> Unit,
     onUpdateFeature: (Feature) -> Unit,
     onRemoveFeature: (Long) -> Unit,
+    onMoveFeature: (Int, Int) -> Unit,
     toBack: () -> Unit,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var featureToEdit by remember { mutableStateOf<Feature?>(null) }
     var featureToDelete by remember { mutableStateOf<Feature?>(null) }
+
+    var localProficiencies by remember(character.id) { mutableStateOf(character.proficiencies) }
 
 
     Box(
@@ -142,9 +146,10 @@ fun FeaturesScreen(
                             )
                         }
                         BasicTextField(
-                            value = character.proficiencies,
-                            onValueChange = {
-                                onUpdateProficiencies(it)
+                            value = localProficiencies,
+                            onValueChange = { newValue ->
+                                localProficiencies = newValue
+                                onUpdateProficiencies(newValue)
                             },
                             textStyle = TextStyle(color = MoonWhite, fontSize = 13.sp, lineHeight = 18.sp),
                             cursorBrush = SolidColor(IceBlue),
@@ -187,11 +192,15 @@ fun FeaturesScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(character.features, key = { it.id }) { feature ->
+                itemsIndexed(character.features, key = { _, f -> f.id }) { index, feature ->
                     FeatureCard(
                         feature = feature,
                         onEdit = { featureToEdit = feature },
-                        onDelete = { featureToDelete = feature }
+                        onDelete = { featureToDelete = feature },
+                        onMoveUp = { if (index > 0) onMoveFeature(index, index - 1) },
+                        onMoveDown = { if (index < character.features.size - 1) onMoveFeature(index, index + 1) },
+                        canMoveUp = index > 0,
+                        canMoveDown = index < character.features.size - 1
                     )
                 }
                 if (character.features.isEmpty()) {
@@ -247,7 +256,11 @@ fun FeaturesScreen(
 fun FeatureCard(
     feature: Feature,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -256,10 +269,32 @@ fun FeatureCard(
         border = BorderStroke(1.dp, IceBlue.copy(alpha = 0.4f))
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp).height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.Top
+            modifier = Modifier.fillMaxWidth().padding(8.dp).height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(9f)) {
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                IconButton(
+                    onClick = onMoveUp,
+                    enabled = canMoveUp,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Text("▲", fontSize = 16.sp, color = if (canMoveUp) IceBlue else Color.DarkGray)
+                }
+
+                IconButton(
+                    onClick = onMoveDown,
+                    enabled = canMoveDown,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Text("▼", fontSize = 16.sp, color = if (canMoveDown) IceBlue else Color.DarkGray)
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = feature.name,
                     color = MoonWhite,
@@ -279,44 +314,15 @@ fun FeatureCard(
 
 
             Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clickable(onClick = onEdit),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "✎",
-                        fontSize = 20.sp,
-                        color = GoldGlow,
-                        style = TextStyle(
-                            platformStyle = PlatformTextStyle(
-                                includeFontPadding = false
-                            )
-                        )
-                    )
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                    Text("✎", fontSize = 18.sp, color = GoldGlow)
                 }
-
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clickable(onClick = onDelete),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "✕",
-                        fontSize = 20.sp,
-                        color = DangerRed,
-                        style = TextStyle(
-                            platformStyle = PlatformTextStyle(
-                                includeFontPadding = false
-                            )
-                        )
-                    )
+                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    Text("✕", fontSize = 18.sp, color = DangerRed)
                 }
             }
         }
@@ -352,6 +358,7 @@ fun PreviewFeaturesScreen() {
             onAddFeature = {},
             onUpdateFeature = {},
             onRemoveFeature = {},
+            onMoveFeature = {_, _ ->},
             toBack = {}
         )
     }

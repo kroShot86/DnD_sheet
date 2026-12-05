@@ -126,23 +126,10 @@ class CharacterViewModel @Inject constructor(
     fun changeItemCount(characterId: Long, itemId: Long, delta: Int) = viewModelScope.launch { repository.updateItemCount(itemId, delta) }
 
     fun toggleSkill(characterId: Long, skillName: String) {
-        val character = getCharacter(characterId) ?: return
-        val updatedSkills = character.skills.map { skill ->
-            if (skill.name == skillName) {
-                val newLevel = when (skill.proficiency) {
-                    ProficiencyLevel.NONE -> ProficiencyLevel.PROFICIENT
-                    ProficiencyLevel.PROFICIENT -> ProficiencyLevel.EXPERTISE
-                    ProficiencyLevel.EXPERTISE -> ProficiencyLevel.NONE
-                }
-                skill.copy(proficiency = newLevel)
-            } else skill
-        }
-        viewModelScope.launch { repository.saveSkills(characterId, updatedSkills) }
+        viewModelScope.launch { repository.toggleSkill(characterId, skillName) }
     }
     fun updateSkillExtraBonus(characterId: Long, skillName: String, bonus: Int) {
-        val character = getCharacter(characterId) ?: return
-        val updatedSkills = character.skills.map { if (it.name == skillName) it.copy(extraBonus = bonus) else it }
-        viewModelScope.launch { repository.saveSkills(characterId, updatedSkills) }
+        viewModelScope.launch { repository.updateSkillExtraBonus(characterId, skillName, bonus) }
     }
 
     fun addAttack(characterId: Long, attack: Attack) = viewModelScope.launch { repository.insertAttack(characterId, attack) }
@@ -153,9 +140,7 @@ class CharacterViewModel @Inject constructor(
     fun updateSpell(characterId: Long, spell: Spell) = viewModelScope.launch { repository.insertSpell(characterId, spell) }
     fun removeSpell(spellId: Long) = viewModelScope.launch { repository.deleteSpell(spellId) }
     fun toggleSpellPrepared(characterId: Long, spellId: Long) {
-        val character = getCharacter(characterId) ?: return
-        val spell = character.spells.find { it.id == spellId } ?: return
-        viewModelScope.launch { repository.insertSpell(characterId, spell.copy(isPrepared = !spell.isPrepared)) }
+        viewModelScope.launch { repository.toggleSpellPrepared(characterId, spellId) }
     }
 
     fun updateSpellSlotMax(characterId: Long, level: SpellLevel, newMax: Int) {
@@ -175,17 +160,11 @@ class CharacterViewModel @Inject constructor(
     fun removeFeature(featureId: Long) = viewModelScope.launch { repository.deleteFeature(featureId) }
 
     fun toggleSave(characterId: Long, stat: StatType) {
-        val character = getCharacter(characterId) ?: return
-        val currentSaves = character.proficientSaves.toMutableList()
-        if (currentSaves.contains(stat)) currentSaves.remove(stat) else currentSaves.add(stat)
-        updateCharacter(characterId, character.copy(proficientSaves = currentSaves))
+        viewModelScope.launch { repository.toggleSave(characterId, stat) }
     }
 
     fun updateSaveExtraBonus(characterId: Long, stat: StatType, bonus: Int) {
-        val character = getCharacter(characterId) ?: return
-        val newBonuses = character.saveExtraBonuses.toMutableMap()
-        newBonuses[stat] = bonus
-        updateCharacter(characterId, character.copy(saveExtraBonuses = newBonuses))
+        viewModelScope.launch { repository.updateSaveExtraBonus(characterId, stat, bonus) }
     }
 
     fun updateAlignment(id: Long, value: String) = getCharacter(id)?.let { updateCharacter(id, it.copy(alignment = value)) }

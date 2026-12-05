@@ -15,7 +15,9 @@ data class CachedList<T>(
 
 @Singleton
 class CatalogCacheRepository @Inject constructor(
-    private val cacheDao: CacheDao
+    private val cacheDao: CacheDao,
+    private val itemApi: ItemApi,
+    private val spellApi: SpellApi
 ) {
     companion object {
         const val KEY_ITEMS = "items"
@@ -36,7 +38,7 @@ class CatalogCacheRepository @Inject constructor(
     }
 
     suspend fun refreshItems(): Result<Unit> = runCatching {
-        val remote = ItemApi.getAllItems()
+        val remote = itemApi.getAllItems()
         cacheDao.replaceItems(remote.map { it.toEntity() })
         cacheDao.upsertMeta(CacheMetaEntity(KEY_ITEMS, System.currentTimeMillis(), null))
     }.onFailure { e ->
@@ -62,7 +64,7 @@ class CatalogCacheRepository @Inject constructor(
     }
 
     suspend fun refreshSpells(): Result<Unit> = runCatching {
-        val remote = SpellApi.getAllSpells()
+        val remote = spellApi.getAllSpells()
         cacheDao.replaceSpells(remote.map { it.toEntity() })
         cacheDao.upsertMeta(CacheMetaEntity(KEY_SPELLS, System.currentTimeMillis(), null))
     }.onFailure { e ->

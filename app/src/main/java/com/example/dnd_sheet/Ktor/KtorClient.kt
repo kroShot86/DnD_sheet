@@ -1,6 +1,5 @@
 package com.example.dnd_sheet.Ktor
 
-import com.example.dnd_sheet.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.android.Android
@@ -10,67 +9,91 @@ import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
+import javax.inject.Inject
+import javax.inject.Singleton
+import io.ktor.client.statement.bodyAsText
 
-object KtorClient {
-    const val BASE_URL = "https://kroshot86.github.io/dnd-spells-api/"
+@Singleton
+class KtorClient @Inject constructor(
+    private val testModeManager: TestModeManager
+) {
+    companion object {
+        const val BASE_URL = "https://kroshot86.github.io/dnd-spells-api/"
+    }
 
-    val client: HttpClient by lazy {
-        HttpClient(getEngine()) {
+    private var cachedClient: HttpClient? = null
+    private var cachedMode: Boolean? = null
+    private var cachedScenario: String? = null
+
+    suspend fun getClient(): HttpClient {
+        val currentMode = testModeManager.isTestMode.first()
+        val currentScenario = testModeManager.scenario.first()
+
+        if (cachedClient == null || cachedMode != currentMode || cachedScenario != currentScenario) {
+
+            if (!currentMode) {
+                cachedClient = createRealClient()
+            } else {
+                cachedClient = when (currentScenario) {
+                    "SLOW" -> {
+                        HttpClient(getMockEngineForSlow()) {
+                            install(ContentNegotiation) {
+                                json(Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true })
+                            }
+                        }
+                    }
+                    "SERVER_ERROR" -> {
+                        HttpClient(MockEngine { respondError(HttpStatusCode.InternalServerError) }) {
+                            install(ContentNegotiation) { json() }
+                        }
+                    }
+                    "NO_NETWORK" -> {
+                        HttpClient(MockEngine { throw java.io.IOException("No network connection (Mock)") }) {
+                            install(ContentNegotiation) { json() }
+                        }
+                    }
+                    else -> createRealClient()
+                }
+            }
+            cachedMode = currentMode
+            cachedScenario = currentScenario
+        }
+        return cachedClient!!
+    }
+
+    private fun createRealClient(): HttpClient {
+        return HttpClient(Android.create()) {
             install(HttpTimeout) {
                 requestTimeoutMillis = 15000
                 connectTimeoutMillis = 10000
             }
-
             install(HttpRequestRetry) {
                 maxRetries = 3
                 retryOnServerErrors(maxRetries = 3)
                 exponentialDelay()
             }
-
             install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    isLenient = true
-                    coerceInputValues = true
-                })
+                json(Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true })
             }
         }
     }
 
-    private fun getEngine(): HttpClientEngine {
-        if (!BuildConfig.IS_TEST_MODE) {
-            return Android.create()
-        }
-
+    private fun getMockEngineForSlow(): HttpClientEngine {
+        val realClient = createRealClient()
         return MockEngine { request ->
-            when (BuildConfig.MOCK_SCENARIO) {
-                "SLOW" -> {
-                    delay(3000L)
-                    respond(
-                        content = "{}",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-                "SERVER_ERROR" -> {
-                    respondError(HttpStatusCode.InternalServerError)
-                }
-                "NO_NETWORK" -> {
-                    throw java.io.IOException("No network connection (Mock)")
-                }
-                else -> {
-                    respond(
-                        content = "{}",
-                        status = HttpStatusCode.OK,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-            }
+            delay(3000L)
+            val response = realClient.get(request.url)
+            respond(
+                content = response.bodyAsText(),
+                status = response.status,
+                headers = response.headers
+            )
         }
     }
 }

@@ -359,7 +359,6 @@ fun ItemDialog(
     var newCount by remember { mutableStateOf(itemToEdit?.count?.toString() ?: "1") }
     var newType by remember { mutableStateOf(itemToEdit?.itemType ?: Type.WEAPONS) }
 
-
     var weaponDamage by remember { mutableStateOf((itemToEdit as? Weapon)?.damage ?: "") }
     var weaponDamageType by remember { mutableStateOf((itemToEdit as? Weapon)?.damageType ?: "") }
     var armorClass by remember { mutableStateOf((itemToEdit as? Armor)?.armorClass?.toString() ?: "") }
@@ -407,64 +406,66 @@ fun ItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                when (val state = uiState) {
-                    is ItemUiState.Loading -> {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    is ItemUiState.Error -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { itemSearchViewModel.refresh() }) {
-                                Text("Повторить", color = GoldText)
-                            }
+                if (newName.isNotBlank()) {
+                    when (val state = uiState) {
+                        is ItemUiState.Loading -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
-                    }
-                    is ItemUiState.Success -> {
-                        if (state.items.isNotEmpty()) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .heightIn(max = 120.dp)
-                                    .background(Color(0xFF2A1B1B), RoundedCornerShape(8.dp))
-                            ) {
-                                items(state.items) { dto ->
-                                    DropdownMenuItem(
-                                        text = { Text(dto.name, color = Color.White) },
-                                        onClick = {
-                                            newName = dto.name
-                                            newWeight = dto.weight.toString()
-                                            newCount = dto.count.toString()
-
-                                            newType = when (dto.itemType) {
-                                                "weapon" -> Type.WEAPONS
-                                                "armor" -> Type.ARMORS
-                                                "consumable" -> Type.CONSUMABLES
-                                                "magic" -> Type.MAGIC_ITEMS
-                                                else -> Type.OTHER
-                                            }
-
-                                            weaponDamage = dto.damage ?: ""
-                                            weaponDamageType = dto.damageType ?: ""
-                                            armorClass = dto.armorClass?.toString() ?: ""
-                                            armorType = dto.armorType ?: ""
-                                            consumableEffect = dto.effect ?: ""
-                                            simpleDescription = dto.description ?: ""
-
-                                            itemSearchViewModel.onQueryChange("")
-                                            focusManager.clearFocus()
-                                            keyboardController?.hide()
-                                        }
-                                    )
+                        is ItemUiState.Error -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
+                                TextButton(onClick = { itemSearchViewModel.refresh() }) {
+                                    Text("Повторить", color = GoldText)
                                 }
                             }
                         }
-                        CacheStatusRow(
-                            lastUpdated = state.lastUpdated,
-                            isStale = state.isStale,
-                            errorMessage = state.errorMessage,
-                            onRefresh = { itemSearchViewModel.refresh() }
-                        )
+                        is ItemUiState.Success -> {
+                            if (state.items.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .heightIn(max = 120.dp)
+                                        .background(Color(0xFF2A1B1B), RoundedCornerShape(8.dp))
+                                ) {
+                                    items(state.items) { dto ->
+                                        DropdownMenuItem(
+                                            text = { Text(dto.name, color = Color.White) },
+                                            onClick = {
+                                                newName = dto.name
+                                                newWeight = dto.weight.toString()
+                                                newCount = dto.count.toString()
+
+                                                newType = when (dto.itemType) {
+                                                    "weapon" -> Type.WEAPONS
+                                                    "armor" -> Type.ARMORS
+                                                    "consumable" -> Type.CONSUMABLES
+                                                    "magic" -> Type.MAGIC_ITEMS
+                                                    else -> Type.OTHER
+                                                }
+
+                                                weaponDamage = dto.damage ?: ""
+                                                weaponDamageType = dto.damageType ?: ""
+                                                armorClass = dto.armorClass?.toString() ?: ""
+                                                armorType = dto.armorType ?: ""
+                                                consumableEffect = dto.effect ?: ""
+                                                simpleDescription = dto.description ?: ""
+
+                                                itemSearchViewModel.onQueryChange("")
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            CacheStatusRow(
+                                lastUpdated = state.lastUpdated,
+                                isStale = state.isStale,
+                                errorMessage = state.errorMessage,
+                                onRefresh = { itemSearchViewModel.refresh() }
+                            )
+                        }
+                        else -> {}
                     }
-                    else -> {}
                 }
 
                 OutlinedTextField(
@@ -807,7 +808,6 @@ fun SpellDialog(
     var currentSpell by remember(spellToEdit) { mutableStateOf(spellToEdit ?: Spell()) }
     var expanded by remember { mutableStateOf(false) }
 
-
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xE6101520),
@@ -826,7 +826,6 @@ fun SpellDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-
                 OutlinedTextField(
                     value = currentSpell.name,
                     onValueChange = { newValue ->
@@ -846,64 +845,70 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-                when (val state = uiState) {
-                    is SpellUiState.Loading -> {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    is SpellUiState.Error -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { onRefresh() }) {
-                                Text("Повторить", color = TextCyan)
-                            }
+                if (currentSpell.name.isNotBlank()) {
+                    when (val state = uiState) {
+                        is SpellUiState.Loading -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
-                    }
-                    is SpellUiState.Success -> {
-                        if (state.spells.isNotEmpty()) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .heightIn(max = 120.dp)
-                                    .background(Color(0xFF101820), RoundedCornerShape(8.dp))
-                            ) {
-                                items(state.spells) { dto ->
-                                    DropdownMenuItem(
-                                        text = { Text(dto.nameRu, color = Color.White) },
-                                        onClick = {
-
-                                            val lvlInt = dto.level.filter { it.isDigit() }.toIntOrNull()
-                                            val parsedLevel = when(lvlInt) {
-                                                0 -> SpellLevel.CANTRIP
-                                                1 -> SpellLevel.LEVEL_1
-                                                2 -> SpellLevel.LEVEL_2
-                                                3 -> SpellLevel.LEVEL_3
-                                                4 -> SpellLevel.LEVEL_4
-                                                5 -> SpellLevel.LEVEL_5
-                                                6 -> SpellLevel.LEVEL_6
-                                                7 -> SpellLevel.LEVEL_7
-                                                8 -> SpellLevel.LEVEL_8
-                                                9 -> SpellLevel.LEVEL_9
-                                                else -> SpellLevel.CANTRIP
-                                            }
-
-                                            currentSpell = currentSpell.copy(
-                                                name = dto.nameRu,
-                                                description = dto.text,
-                                                school = dto.school,
-                                                castTime = dto.time,
-                                                range = dto.distance,
-                                                components = dto.components,
-                                                duration = dto.duration,
-                                                level = parsedLevel
-                                            )
-                                            onQueryChange("")
-
-                                        }
-                                    )
+                        is SpellUiState.Error -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
+                                TextButton(onClick = { onRefresh() }) {
+                                    Text("Повторить", color = TextCyan)
                                 }
                             }
                         }
+                        is SpellUiState.Success -> {
+                            if (state.spells.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .heightIn(max = 120.dp)
+                                        .background(Color(0xFF101820), RoundedCornerShape(8.dp))
+                                ) {
+                                    items(state.spells) { dto ->
+                                        DropdownMenuItem(
+                                            text = { Text(dto.nameRu, color = Color.White) },
+                                            onClick = {
+                                                val lvlInt = dto.level.filter { it.isDigit() }.toIntOrNull()
+                                                val parsedLevel = when(lvlInt) {
+                                                    0 -> SpellLevel.CANTRIP
+                                                    1 -> SpellLevel.LEVEL_1
+                                                    2 -> SpellLevel.LEVEL_2
+                                                    3 -> SpellLevel.LEVEL_3
+                                                    4 -> SpellLevel.LEVEL_4
+                                                    5 -> SpellLevel.LEVEL_5
+                                                    6 -> SpellLevel.LEVEL_6
+                                                    7 -> SpellLevel.LEVEL_7
+                                                    8 -> SpellLevel.LEVEL_8
+                                                    9 -> SpellLevel.LEVEL_9
+                                                    else -> SpellLevel.CANTRIP
+                                                }
+
+                                                currentSpell = currentSpell.copy(
+                                                    name = dto.nameRu,
+                                                    description = dto.text,
+                                                    school = dto.school,
+                                                    castTime = dto.time,
+                                                    range = dto.distance,
+                                                    components = dto.components,
+                                                    duration = dto.duration,
+                                                    level = parsedLevel
+                                                )
+                                                onQueryChange("")
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            CacheStatusRow(
+                                lastUpdated = state.lastUpdated,
+                                isStale = state.isStale,
+                                errorMessage = state.errorMessage,
+                                onRefresh = { onRefresh() }
+                            )
+                        }
+                        else -> {}
                     }
-                    else -> {}
                 }
 
                 Box {
@@ -930,7 +935,6 @@ fun SpellDialog(
                                     expanded = false
                                 }
                             )
-
                         }
                     }
                 }
@@ -969,7 +973,6 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-
                 OutlinedTextField(
                     value = currentSpell.range,
                     onValueChange = { currentSpell = currentSpell.copy(range = it) },
@@ -987,7 +990,6 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-
                 OutlinedTextField(
                     value = currentSpell.components,
                     onValueChange = { currentSpell = currentSpell.copy(components = it) },
@@ -1004,7 +1006,6 @@ fun SpellDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-
 
                 OutlinedTextField(
                     value = currentSpell.duration,

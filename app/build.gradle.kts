@@ -22,11 +22,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
 
-        val isTestMode = (System.getenv("DND_TEST_MODE") ?: "false").toBoolean()
-        buildConfigField("boolean", "IS_TEST_MODE", isTestMode.toString())
-
-        val mockScenario = System.getenv("DND_MOCK_SCENARIO") ?: "NONE"
-        buildConfigField("String", "MOCK_SCENARIO", "\"$mockScenario\"")
     }
 
     buildTypes {

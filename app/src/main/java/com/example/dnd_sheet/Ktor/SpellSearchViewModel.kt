@@ -39,13 +39,18 @@ class SpellSearchViewModel @Inject constructor(
     val uiState: StateFlow<SpellUiState> = _uiState.asStateFlow()
 
     init {
+        refresh()
+
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
                 .distinctUntilChanged()
                 .collectLatest { query ->
-                    if (query.isBlank()) _uiState.value = SpellUiState.Idle
-                    else triggerSearch(query)
+                    if (query.isBlank()) {
+                        _uiState.value = SpellUiState.Idle
+                    } else {
+                        triggerSearch(query)
+                    }
                 }
         }
     }

@@ -39,13 +39,19 @@ class ItemSearchViewModel @Inject constructor(
     val uiState: StateFlow<ItemUiState> = _uiState.asStateFlow()
 
     init {
+        refresh()
+
+        // 2. Слушаем поиск
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
                 .distinctUntilChanged()
                 .collectLatest { query ->
-                    if (query.isBlank()) _uiState.value = ItemUiState.Idle
-                    else triggerSearch(query)
+                    if (query.isBlank()) {
+                        _uiState.value = ItemUiState.Idle
+                    } else {
+                        triggerSearch(query)
+                    }
                 }
         }
     }

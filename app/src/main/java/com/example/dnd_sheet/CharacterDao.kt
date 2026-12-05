@@ -18,7 +18,7 @@ interface CharacterDao {
     @Query("SELECT MAX(sortOrder) FROM characters")
     suspend fun getMaxSortOrder(): Int?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertOrUpdate(character: CharacterEntity)
 
     @Delete

@@ -6,6 +6,8 @@ import com.example.dnd_sheet.Models.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
@@ -25,31 +27,53 @@ class CharacterRepository @Inject constructor(
     }
 
     fun getFullCharacterFlow(id: Long, filterType: Type? = null): Flow<CharacterAttributes?> {
-        return combine(
-            characterDao.getCharacterFlow(id),
-            detailDao.getInventoryFlow(id, if (filterType == Type.ALL) null else filterType),
-            detailDao.getSkillsFlow(id),
-            detailDao.getAttacksFlow(id),
-            detailDao.getSpellsFlow(id),
-            detailDao.getFeaturesFlow(id),
-            detailDao.getSpellSlotsFlow(id)
-        ) { values ->
-            val char = values[0] as CharacterEntity? ?: return@combine null
-            val inv = values[1] as List<InventoryEntity>
-            val skills = values[2] as List<SkillEntity>
-            val attacks = values[3] as List<AttackEntity>
-            val spells = values[4] as List<SpellEntity>
-            val features = values[5] as List<FeatureEntity>
-            val slots = values[6] as List<SpellSlotEntity>
+        return characterDao.getCharacterFlow(id).flatMapLatest { charEntity ->
+            if (charEntity == null) {
+                flowOf(null)
+            } else {
+                combine(
+                    detailDao.getInventoryFlow(id, if (filterType == Type.ALL) null else filterType),
+                    detailDao.getSkillsFlow(id),
+                    detailDao.getAttacksFlow(id),
+                    detailDao.getSpellsFlow(id),
+                    detailDao.getFeaturesFlow(id),
+                    detailDao.getSpellSlotsFlow(id)
+                ) { values ->
+                    val inv = values[0] as List<InventoryEntity>
+                    val skills = values[1] as List<SkillEntity>
+                    val attacks = values[2] as List<AttackEntity>
+                    val spells = values[3] as List<SpellEntity>
+                    val features = values[4] as List<FeatureEntity>
+                    val slots = values[5] as List<SpellSlotEntity>
 
-            char.toDomain().copy(
-                inventory = inv.map { it.toDomain() },
-                skills = skills.map { it.toDomain() },
-                attacks = attacks.map { it.toDomain() },
-                spells = spells.map { it.toDomain() },
-                features = features.map { it.toDomain() },
-                spellSlots = slots.associate { it.level to SpellSlots(it.max, it.used) }
-            )
+                    charEntity.toDomain().copy(
+                        inventory = inv.map { it.toDomain() },
+                        skills = skills.map { it.toDomain() },
+                        attacks = attacks.map { it.toDomain() },
+                        spells = spells.map { it.toDomain() },
+                        features = features.map { it.toDomain() },
+                        spellSlots = slots.associate { it.level to SpellSlots(it.max, it.used) }
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun toggleSave(characterId: Long, stat: StatType) {
+        db.withTransaction {
+            val entity = characterDao.getCharacterOnce(characterId) ?: return@withTransaction
+            val newSaves = entity.proficientSaves.toMutableList()
+            if (newSaves.contains(stat)) newSaves.remove(stat) else newSaves.add(stat)
+            characterDao.insertOrUpdate(entity.copy(proficientSaves = newSaves)) // теперь Upsert
+        }
+    }
+
+    suspend fun updateSaveExtraBonus(characterId: Long, stat: StatType, bonus: Int) {
+        db.withTransaction {
+            val entity = characterDao.getCharacterOnce(characterId) ?: return@withTransaction
+            val newBonuses = entity.saveExtraBonuses.toMutableMap()
+            newBonuses[stat] = bonus
+            characterDao.insertOrUpdate(entity.copy(saveExtraBonuses = newBonuses)) // теперь Upsert
         }
     }
 
@@ -162,6 +186,37 @@ class CharacterRepository @Inject constructor(
     suspend fun deleteSpell(spellId: Long) {
         detailDao.deleteSpell(spellId)
     }
+
+    suspend fun toggleSpellPrepared(characterId: Long, spellId: Long) {
+        val spells = detailDao.getSpellsFlow(characterId).first()
+        val spell = spells.find { it.id == spellId } ?: return
+        detailDao.insertSpell(spell.copy(isPrepared = !spell.isPrepared))
+    }
+
+    suspend fun toggleSkill(characterId: Long, skillName: String) {
+        val skills = detailDao.getSkillsFlow(characterId).first()
+        val updatedSkills = skills.map { entity ->
+            if (entity.name == skillName) {
+                val newLevel = when (entity.proficiency) {
+                    ProficiencyLevel.NONE -> ProficiencyLevel.PROFICIENT
+                    ProficiencyLevel.PROFICIENT -> ProficiencyLevel.EXPERTISE
+                    ProficiencyLevel.EXPERTISE -> ProficiencyLevel.NONE
+                }
+                entity.copy(proficiency = newLevel)
+            } else entity
+        }
+        detailDao.clearSkills(characterId)
+        detailDao.insertSkills(updatedSkills)
+    }
+
+
+    suspend fun updateSkillExtraBonus(characterId: Long, skillName: String, bonus: Int) {
+        val skills = detailDao.getSkillsFlow(characterId).first()
+        val updatedSkills = skills.map { if (it.name == skillName) it.copy(extraBonus = bonus) else it }
+        detailDao.clearSkills(characterId)
+        detailDao.insertSkills(updatedSkills)
+    }
+
 
     suspend fun updateSpellSlotMax(characterId: Long, level: SpellLevel, newMax: Int) {
         val current = detailDao.getSpellSlot(characterId, level)

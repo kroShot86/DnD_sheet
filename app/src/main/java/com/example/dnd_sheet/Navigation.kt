@@ -18,6 +18,7 @@ import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.Models.Type
 import com.example.dnd_sheet.Screens.*
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import com.example.dnd_sheet.Ktor.TestModeManager
 
 @Serializable data object MainScreenRoute : NavKey
 @Serializable data class CharacterScreenRoute(val characterId: Long) : NavKey
@@ -28,7 +29,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 @Serializable data class FeaturesScreenRoute(val characterId: Long) : NavKey
 
 @Composable
-fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
+fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestModeManager, modifier: Modifier) {
     val backStack = rememberNavBackStack(MainScreenRoute)
     val characters by characterViewModel.charactersState.collectAsState()
 
@@ -47,7 +48,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
                     onAddCharacter = { characterViewModel.addCharacter() },
                     onCharacterClick = { id -> backStack.add(CharacterScreenRoute(id)) },
                     onRemoveCharacter = { id -> characterViewModel.removeCharacter(id) },
-                    onMoveCharacter = { from, to -> characterViewModel.moveCharacter(from, to) }
+                    onMoveCharacter = { from, to -> characterViewModel.moveCharacter(from, to) },
+                    testModeManager = testModeManager
                 )
             }
 

@@ -103,6 +103,9 @@ fun CharacterScreen(
     modifier: Modifier = Modifier
 ) {
 
+    var localNickname by remember(character.id) { mutableStateOf(character.nickname) }
+    var localClass by remember(character.id) { mutableStateOf(character.characterClass) }
+
     var expTextFieldValue by remember(character.exp) {
         mutableStateOf(
             TextFieldValue(
@@ -116,6 +119,7 @@ fun CharacterScreen(
 
     var showDamageDialog by remember { mutableStateOf(false) }
     var showHealDialog by remember { mutableStateOf(false) }
+    var showLongRestDialog by remember { mutableStateOf(false) }
 
     var attackToDelete by remember { mutableStateOf<Attack?>(null) }
 
@@ -298,8 +302,9 @@ fun CharacterScreen(
                 contentAlignment = Alignment.Center
             ) {
                 BasicTextField(
-                    value = character.nickname,
+                    value = localNickname,
                     onValueChange = { newNickname ->
+                        localNickname = newNickname
                         updateNickname(newNickname)
                     },
                     textStyle = MaterialTheme.typography.headlineMedium.copy(
@@ -312,7 +317,7 @@ fun CharacterScreen(
                     cursorBrush = SolidColor(GoldGlow),
                     singleLine = true,
                     decorationBox = { innerTextField ->
-                        if (character.nickname.isEmpty()) {
+                        if (localNickname.isEmpty()) {
                             Text(
                                 text = "Инкогнито",
                                 fontSize = 28.sp,
@@ -344,9 +349,10 @@ fun CharacterScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Класс", fontSize = 12.sp, color = Color.Gray)
                         OutlinedTextField(
-                            value = character.characterClass,
-                            onValueChange = {
-                                updateClass(it)
+                            value = localClass,
+                            onValueChange = { newClass ->
+                                localClass = newClass
+                                updateClass(newClass)
                             },
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 color = NeonBlue,
@@ -361,7 +367,7 @@ fun CharacterScreen(
                                 unfocusedContainerColor = Color.Transparent,
                                 cursorColor = NeonBlue,
 
-                            )
+                                )
                         )
                     }
 
@@ -377,7 +383,7 @@ fun CharacterScreen(
                         OutlinedTextField(
                             value = expTextFieldValue,
                             onValueChange = { newValue ->
-                                if (newValue.text.all { it.isDigit() } && newValue.text.length <= 9) {
+                                if (newValue.text.all { it.isDigit() } && newValue.text.length <= 10) {
                                     expTextFieldValue = newValue.copy(selection = TextRange(newValue.text.length))
 
                                     val newExp = newValue.text.toIntOrNull() ?: 0
@@ -725,7 +731,7 @@ fun CharacterScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedButton(
-                onClick = { reset() },
+                onClick = { showLongRestDialog = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -772,6 +778,13 @@ fun CharacterScreen(
             attackToDelete = attackToDelete!!,
             onDismiss = { attackToDelete = null },
             onConfirm = { attackId -> onRemoveAttack(attackId) }
+        )
+    }
+
+    if (showLongRestDialog) {
+        LongRestDialog(
+            onDismiss = { showLongRestDialog = false },
+            onConfirm = { reset() }
         )
     }
 }

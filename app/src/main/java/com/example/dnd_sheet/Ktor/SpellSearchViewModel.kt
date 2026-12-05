@@ -2,8 +2,9 @@ package com.example.dnd_sheet.Screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.dnd_sheet.CatalogCacheRepository
 import com.example.dnd_sheet.Models.SpellDto
-import kotlinx.coroutines.CancellationException
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,18 +13,24 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import com.example.dnd_sheet.Ktor.SpellApi
+import javax.inject.Inject
 
 sealed interface SpellUiState {
     data object Idle : SpellUiState
     data object Loading : SpellUiState
-    data class Success(val spells: List<SpellDto>) : SpellUiState
+    data class Success(
+        val spells: List<SpellDto>,
+        val lastUpdated: Long?,
+        val isStale: Boolean,
+        val errorMessage: String? = null
+    ) : SpellUiState
     data class Error(val message: String) : SpellUiState
 }
 
-class SpellSearchViewModel : ViewModel() {
-    private var allSpells: List<SpellDto> = emptyList()
-    private var isLoaded = false
+@HiltViewModel
+class SpellSearchViewModel @Inject constructor(
+    private val cacheRepository: CatalogCacheRepository
+) : ViewModel() {
 
     private var searchJob: Job? = null
 
@@ -32,6 +39,8 @@ class SpellSearchViewModel : ViewModel() {
     val uiState: StateFlow<SpellUiState> = _uiState.asStateFlow()
 
     init {
+        refresh()
+
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
@@ -50,37 +59,34 @@ class SpellSearchViewModel : ViewModel() {
         _searchQuery.value = query
     }
 
+    fun refresh() {
+        viewModelScope.launch {
+            _uiState.value = SpellUiState.Loading
+            val result = cacheRepository.refreshSpells()
+            val query = _searchQuery.value
+
+            if (result.isFailure) {
+                _uiState.value = SpellUiState.Error(
+                    result.exceptionOrNull()?.message ?: "Не удалось обновить данные"
+                )
+                return@launch
+            }
+
+            if (query.isBlank()) _uiState.value = SpellUiState.Idle
+            else triggerSearch(query)
+        }
+    }
+
     private fun triggerSearch(query: String) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            searchSpells(query)
+            val cached = cacheRepository.searchSpells(query)
+            _uiState.value = SpellUiState.Success(
+                spells = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = cached.lastError != null,
+                errorMessage = cached.lastError
+            )
         }
-    }
-
-    private suspend fun searchSpells(query: String) {
-        if (!isLoaded) {
-            _uiState.value = SpellUiState.Loading
-            try {
-                allSpells = SpellApi.getAllSpells()
-                isLoaded = true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _uiState.value = SpellUiState.Error("Ошибка сети: ${e.message}")
-                return
-            }
-        }
-
-        val filtered = allSpells.filter {
-            it.nameRu.contains(query, ignoreCase = true) ||
-                    it.nameEn.contains(query, ignoreCase = true)
-        }.take(10)
-
-        _uiState.value = SpellUiState.Success(filtered)
-    }
-
-    fun retry() {
-        isLoaded = false
-        triggerSearch(_searchQuery.value)
     }
 }

@@ -47,6 +47,13 @@ fun HistoryScreen(
     toBack: () -> Unit,
 ) {
 
+    var localAlignment by remember(character.id) { mutableStateOf(character.alignment) }
+    var localBackstory by remember(character.id) { mutableStateOf(character.backstory) }
+    var localIdeals by remember(character.id) { mutableStateOf(character.ideals) }
+    var localBonds by remember(character.id) { mutableStateOf(character.bonds) }
+    var localFlaws by remember(character.id) { mutableStateOf(character.flaws) }
+    var localNotes by remember(character.id) { mutableStateOf(character.notes) }
+
 
     Box(
         modifier = Modifier
@@ -135,8 +142,11 @@ fun HistoryScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         BookTextField(
-                            value = character.alignment,
-                            onValueChange = onUpdateAlignment ,
+                            value = localAlignment,
+                            onValueChange = { newValue ->
+                                localAlignment = newValue
+                                onUpdateAlignment(newValue)
+                            },
                             placeholder = "Например: Хаотично-добрый"
                         )
                     }
@@ -145,8 +155,11 @@ fun HistoryScreen(
 
                 BookCard(title = "Предыстория") {
                     BookTextField(
-                        value = character.backstory,
-                        onValueChange = onUpdateBackstory,
+                        value = localBackstory,
+                        onValueChange = { newValue ->
+                            localBackstory = newValue
+                            onUpdateBackstory(newValue)
+                        },
                         placeholder = "Откуда пришел ваш герой? Кем он был до приключений?",
                     )
                 }
@@ -158,15 +171,21 @@ fun HistoryScreen(
                 ) {
                     BookCard(title = "Идеалы", modifier = Modifier.weight(1f)) {
                         BookTextField(
-                            value = character.ideals,
-                            onValueChange = onUpdateIdeals,
+                            value = localIdeals,
+                            onValueChange = { newValue ->
+                                localIdeals = newValue
+                                onUpdateIdeals(newValue)
+                            },
                             placeholder = "Во что он верит?",
                         )
                     }
                     BookCard(title = "Привязанности", modifier = Modifier.weight(1f)) {
                         BookTextField(
-                            value = character.bonds,
-                            onValueChange = onUpdateBonds,
+                            value = localBonds,
+                            onValueChange = { newValue ->
+                                localBonds = newValue
+                                onUpdateBonds(newValue)
+                            },
                             placeholder = "Кого или что он любит?",
                         )
                     }
@@ -175,8 +194,11 @@ fun HistoryScreen(
 
                 BookCard(title = "Слабости") {
                     BookTextField(
-                        value = character.flaws,
-                        onValueChange = onUpdateFlaws,
+                        value = localFlaws,
+                        onValueChange = { newValue ->
+                            localFlaws = newValue
+                            onUpdateFlaws(newValue)
+                        },
                         placeholder = "Что может его погубить?",
                     )
                 }
@@ -184,8 +206,11 @@ fun HistoryScreen(
 
                 BookCard(title = "Заметки игрока") {
                     BookTextField(
-                        value = character.notes,
-                        onValueChange = onUpdateNotes,
+                        value = localNotes,
+                        onValueChange = { newValue ->
+                            localNotes = newValue
+                            onUpdateNotes(newValue)
+                        },
                         placeholder = "Записывайте сюда важные события, имена NPC, зацепки сюжета...",
                     )
                 }

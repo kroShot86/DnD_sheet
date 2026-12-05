@@ -1,7 +1,13 @@
 package com.example.dnd_sheet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
@@ -9,40 +15,23 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.example.dnd_sheet.Models.SpellSlots
-import com.example.dnd_sheet.Screens.InventoryScreen
-import com.example.dnd_sheet.Screens.MainScreen
-import com.example.dnd_sheet.Screens.CharacterScreen
-import com.example.dnd_sheet.Screens.FeaturesScreen
-import com.example.dnd_sheet.Screens.HistoryScreen
-import com.example.dnd_sheet.Screens.MagikScreen
-import com.example.dnd_sheet.Screens.SkillsScreen
+import com.example.dnd_sheet.Models.Type
+import com.example.dnd_sheet.Screens.*
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import com.example.dnd_sheet.Ktor.TestModeManager
 
-
-@Serializable
-data object MainScreenRoute : NavKey
-
-@Serializable
-data class CharacterScreenRoute(val characterId: Long) : NavKey
-
-@Serializable
-data class InventoryScreenRoute(val characterId: Long) : NavKey
-
-@Serializable
-data class SkillsScreenRoute(val characterId: Long) : NavKey
-
-@Serializable
-data class HistoryScreenRoute(val characterId: Long) : NavKey
-
-@Serializable
-data class MagikScreenRoute(val characterId: Long) : NavKey
-
-@Serializable
-data class FeaturesScreenRoute(val characterId: Long) : NavKey
+@Serializable data object MainScreenRoute : NavKey
+@Serializable data class CharacterScreenRoute(val characterId: Long) : NavKey
+@Serializable data class InventoryScreenRoute(val characterId: Long) : NavKey
+@Serializable data class SkillsScreenRoute(val characterId: Long) : NavKey
+@Serializable data class HistoryScreenRoute(val characterId: Long) : NavKey
+@Serializable data class MagikScreenRoute(val characterId: Long) : NavKey
+@Serializable data class FeaturesScreenRoute(val characterId: Long) : NavKey
 
 @Composable
-fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
+fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestModeManager, modifier: Modifier) {
     val backStack = rememberNavBackStack(MainScreenRoute)
+    val characters by characterViewModel.charactersState.collectAsState()
 
     NavDisplay(
         backStack = backStack,
@@ -55,19 +44,22 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
 
             entry<MainScreenRoute> {
                 MainScreen(
-                    characters = characterViewModel.getListCharacters(),
+                    characters = characters,
                     onAddCharacter = { characterViewModel.addCharacter() },
                     onCharacterClick = { id -> backStack.add(CharacterScreenRoute(id)) },
                     onRemoveCharacter = { id -> characterViewModel.removeCharacter(id) },
-                    onMoveCharacter = { from, to -> characterViewModel.moveCharacter(from, to) }
+                    onMoveCharacter = { from, to -> characterViewModel.moveCharacter(from, to) },
+                    testModeManager = testModeManager
                 )
             }
 
             entry<CharacterScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
                 if (character != null) {
                     CharacterScreen(
-                        character = character,
+                        character = character!!,
                         takeDamage = { characterViewModel.takeDamage(route.characterId, it) },
                         heal = { characterViewModel.heal(route.characterId, it) },
                         updateDeathSave = { isSuccess, delta -> characterViewModel.updateDeathSave(route.characterId, isSuccess, delta) },
@@ -80,7 +72,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
                         updateHitDice = { delta -> characterViewModel.updateHitDice(route.characterId, delta) },
                         onAddAttack = { attack -> characterViewModel.addAttack(route.characterId, attack) },
                         onUpdateAttack = { attack -> characterViewModel.updateAttack(route.characterId, attack) },
-                        onRemoveAttack = { attackId -> characterViewModel.removeAttack(route.characterId, attackId) },
+                        onRemoveAttack = { attackId -> characterViewModel.removeAttack(attackId) },
                         toInventory = { id -> backStack.add(InventoryScreenRoute(id)) },
                         toSkills = { id -> backStack.add(SkillsScreenRoute(id)) },
                         toHistory = { id -> backStack.add(HistoryScreenRoute(id)) },
@@ -93,25 +85,41 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry<InventoryScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
-                if (character != null){
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
+                if (character != null) {
+                    var selectedFilter by remember { mutableStateOf(Type.ALL) }
+
+                    val inventoryFlow = characterViewModel.getInventoryFlow(route.characterId, selectedFilter)
+                    val inventory by inventoryFlow.collectAsState(initial = emptyList())
+
+                    val allInventoryFlow = characterViewModel.getInventoryFlow(route.characterId, Type.ALL)
+                    val allInventory by allInventoryFlow.collectAsState(initial = emptyList())
+
                     InventoryScreen(
-                        character = character,
+                        character = character!!,
+                        inventory = inventory,
+                        allInventory = allInventory,
+                        selectedFilter = selectedFilter,
+                        onFilterChange = { selectedFilter = it },
                         addItem = { item -> characterViewModel.addItem(route.characterId, item) },
                         updateItem = { item -> characterViewModel.updateItem(route.characterId, item) },
-                        removeItem = { itemId -> characterViewModel.removeItem(route.characterId, itemId) },
+                        removeItem = { itemId -> characterViewModel.removeItem(itemId) },
                         changeCount = { itemId, delta -> characterViewModel.changeItemCount(route.characterId, itemId, delta) },
-                        moveItem = { from, to -> characterViewModel.moveItem(route.characterId, from, to) },
+                        onMoveItem = { from, to -> characterViewModel.moveInventoryItem(route.characterId, from, to) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }
             }
 
             entry <SkillsScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
                 if (character != null){
                     SkillsScreen(
-                        character = character,
+                        character = character!!,
                         onToggleSkill = {skillName -> characterViewModel.toggleSkill(route.characterId, skillName)},
                         onToggleSave = { statName -> characterViewModel.toggleSave(route.characterId, statName) },
                         onUpdateSkillBonus = { skillName, bonus -> characterViewModel.updateSkillExtraBonus(route.characterId, skillName, bonus) },
@@ -123,10 +131,12 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry <HistoryScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
                 if (character != null){
                     HistoryScreen(
-                        character = character,
+                        character = character!!,
                         onUpdateAlignment = { alignment -> characterViewModel.updateAlignment(route.characterId, alignment) },
                         onUpdateBackstory = { backstory -> characterViewModel.updateBackstory(route.characterId, backstory) },
                         onUpdateIdeals = { ideals -> characterViewModel.updateIdeals(route.characterId, ideals) },
@@ -139,57 +149,47 @@ fun AppNavigation(characterViewModel: CharacterViewModel, modifier: Modifier) {
             }
 
             entry <MagikScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
                 if (character != null){
+                    val spellViewModel: SpellSearchViewModel = hiltViewModel()
+                    val spellUiState by spellViewModel.uiState.collectAsState()
+
                     MagikScreen(
-                        character = character,
+                        character = character!!,
+                        spellUiState = spellUiState,
+                        onSpellQueryChange = { query -> spellViewModel.onQueryChange(query) },
+                        onSpellRefresh = { spellViewModel.refresh() },
                         onAddSpell = { spell -> characterViewModel.addSpell(route.characterId, spell) },
                         onUpdateSpell = { spell -> characterViewModel.updateSpell(route.characterId, spell) },
-                        onRemoveSpell = { spellId -> characterViewModel.removeSpell(route.characterId, spellId) },
+                        onRemoveSpell = { spellId -> characterViewModel.removeSpell(spellId) },
                         onTogglePrepared = { spellId -> characterViewModel.toggleSpellPrepared(route.characterId, spellId) },
-                        onUpdateSlot = { level, max -> characterViewModel.updateSpellSlot(route.characterId, level, newMax = max) },
-                        onUseSlot = { level ->
-                            val current = character.spellSlots[level] ?: SpellSlots()
-                            if (current.used < current.max) {
-                                characterViewModel.updateSpellSlot(route.characterId, level, newUsed = current.used + 1)
-                            }
-                        },
-                        onRestoreSlot = { level ->
-                            val current = character.spellSlots[level] ?: SpellSlots()
-                            if (current.used > 0) {
-                                characterViewModel.updateSpellSlot(route.characterId, level, newUsed = current.used - 1)
-                            }
-                        },
-                        onLongRest = { characterViewModel.resetSpellSlots(route.characterId) },
+                        onUpdateSlot = { level, max -> characterViewModel.updateSpellSlotMax(route.characterId, level, max) },
+                        onUseSlot = { level -> characterViewModel.useSpellSlot(route.characterId, level) },
+                        onRestoreSlot = { level -> characterViewModel.restoreSpellSlot(route.characterId, level) },
+                        reset = { characterViewModel.reset(route.characterId) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }
             }
 
-
             entry <FeaturesScreenRoute> { route ->
-                val character = characterViewModel.getCharacter(route.characterId)
+                val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
+                val character by characterFlow.collectAsState(initial = null)
+
                 if (character != null){
                     FeaturesScreen(
-                        character = character,
-                        onUpdateProficiencies = { text ->
-                            characterViewModel.updateProficiencies(route.characterId, text)
-                        },
-                        onAddFeature = { feature ->
-                            characterViewModel.addFeature(route.characterId, feature)
-                        },
-                        onUpdateFeature = { feature ->
-                            characterViewModel.updateFeature(route.characterId, feature)
-                        },
-                        onRemoveFeature = { featureId ->
-                            characterViewModel.removeFeature(route.characterId, featureId)
-                        },
+                        character = character!!,
+                        onUpdateProficiencies = { text -> characterViewModel.updateProficiencies(route.characterId, text) },
+                        onAddFeature = { feature -> characterViewModel.addFeature(route.characterId, feature) },
+                        onUpdateFeature = { feature -> characterViewModel.updateFeature(route.characterId, feature) },
+                        onRemoveFeature = { featureId -> characterViewModel.removeFeature(featureId) },
+                        onMoveFeature = { from, to -> characterViewModel.moveFeature(route.characterId, from, to) },
                         toBack = { backStack.removeLastOrNull() },
                     )
                 }
             }
-
-
         }
     )
 }

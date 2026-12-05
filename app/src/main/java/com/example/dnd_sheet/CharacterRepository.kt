@@ -132,12 +132,15 @@ class CharacterRepository @Inject constructor(
         detailDao.insertItem(item.toEntity(characterId, sortOrder))
     }
 
-    suspend fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int) {
+    suspend fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int, filter: Type) {
         if (fromIndex == toIndex) return
-        val list = detailDao.getInventoryFlow(characterId, null).first().toMutableList()
+        val dbFilter = if (filter == Type.ALL) null else filter
+
+        val list = detailDao.getInventoryList(characterId, dbFilter).toMutableList()
         if (fromIndex in list.indices && toIndex in list.indices) {
             val item = list.removeAt(fromIndex)
             list.add(toIndex, item)
+
             detailDao.updateInventoryOrder(
                 list.mapIndexed { index, e -> e.copy(sortOrder = index) }
             )
@@ -204,12 +207,10 @@ class CharacterRepository @Inject constructor(
         detailDao.updateSkill(skill.copy(proficiency = newLevel))
     }
 
-
     suspend fun updateSkillExtraBonus(characterId: Long, skillName: String, bonus: Int) {
         val skills = detailDao.getSkillsFlow(characterId).first()
-        val updatedSkills = skills.map { if (it.name == skillName) it.copy(extraBonus = bonus) else it }
-        detailDao.clearSkills(characterId)
-        detailDao.insertSkills(updatedSkills)
+        val skill = skills.find { it.name == skillName } ?: return
+        detailDao.updateSkill(skill.copy(extraBonus = bonus))
     }
 
 

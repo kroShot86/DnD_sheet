@@ -179,7 +179,7 @@ class CharacterViewModel @Inject constructor(
         viewModelScope.launch { repository.moveFeature(characterId, fromIndex, toIndex) }
     }
 
-    fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int) {
-        viewModelScope.launch { repository.moveInventoryItem(characterId, fromIndex, toIndex) }
+    fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int, filter: Type) {
+        viewModelScope.launch { repository.moveInventoryItem(characterId, fromIndex, toIndex, filter) }
     }
 }

@@ -33,7 +33,6 @@ import com.example.dnd_sheet.R
 fun InventoryScreen(
     character: CharacterAttributes,
     inventory: List<Item>,
-    allInventory: List<Item>,
     selectedFilter: Type,
     onFilterChange: (Type) -> Unit,
     addItem: (Item) -> Unit,
@@ -47,7 +46,6 @@ fun InventoryScreen(
     var itemToEdit by remember { mutableStateOf<Item?>(null) }
     var itemToDelete by remember { mutableStateOf<Item?>(null) }
 
-    val reorderEnabled = selectedFilter == Type.ALL
 
     Box(modifier = Modifier.clearFocusOnTap()) {
         Image(
@@ -107,9 +105,9 @@ fun InventoryScreen(
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                 itemsIndexed(inventory, key = { _, item -> item.id }) { _, item ->
-                    val fullIndex = allInventory.indexOfFirst { it.id == item.id }
-                    val canUp = reorderEnabled && fullIndex > 0
-                    val canDown = reorderEnabled && fullIndex in 0 until allInventory.lastIndex
+                    val indexInFiltered = inventory.indexOfFirst { it.id == item.id }
+                    val canUp = indexInFiltered > 0
+                    val canDown = indexInFiltered in 0 until inventory.lastIndex
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -126,14 +124,14 @@ fun InventoryScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 IconButton(
-                                    onClick = { if (canUp) onMoveItem(fullIndex, fullIndex - 1) },
+                                    onClick = { if (canUp) onMoveItem(indexInFiltered, indexInFiltered - 1) },
                                     enabled = canUp,
                                     modifier = Modifier.size(28.dp)
                                 ) {
                                     Text("▲", fontSize = 16.sp, color = if (canUp) GoldText else Color.DarkGray)
                                 }
                                 IconButton(
-                                    onClick = { if (canDown) onMoveItem(fullIndex, fullIndex + 1) },
+                                    onClick = { if (canDown) onMoveItem(indexInFiltered, indexInFiltered + 1) },
                                     enabled = canDown,
                                     modifier = Modifier.size(28.dp)
                                 ) {

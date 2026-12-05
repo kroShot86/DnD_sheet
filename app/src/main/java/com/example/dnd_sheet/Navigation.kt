@@ -94,20 +94,17 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                     val inventoryFlow = characterViewModel.getInventoryFlow(route.characterId, selectedFilter)
                     val inventory by inventoryFlow.collectAsState(initial = emptyList())
 
-                    val allInventoryFlow = characterViewModel.getInventoryFlow(route.characterId, Type.ALL)
-                    val allInventory by allInventoryFlow.collectAsState(initial = emptyList())
 
                     InventoryScreen(
                         character = character!!,
                         inventory = inventory,
-                        allInventory = allInventory,
                         selectedFilter = selectedFilter,
                         onFilterChange = { selectedFilter = it },
                         addItem = { item -> characterViewModel.addItem(route.characterId, item) },
                         updateItem = { item -> characterViewModel.updateItem(route.characterId, item) },
                         removeItem = { itemId -> characterViewModel.removeItem(itemId) },
                         changeCount = { itemId, delta -> characterViewModel.changeItemCount(route.characterId, itemId, delta) },
-                        onMoveItem = { from, to -> characterViewModel.moveInventoryItem(route.characterId, from, to) },
+                        onMoveItem = { from, to -> characterViewModel.moveInventoryItem(route.characterId, from, to, selectedFilter) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }

@@ -21,6 +21,7 @@ interface CharacterDao {
     @Upsert
     suspend fun insertOrUpdate(character: CharacterEntity)
 
+
     @Delete
     suspend fun delete(character: CharacterEntity)
 

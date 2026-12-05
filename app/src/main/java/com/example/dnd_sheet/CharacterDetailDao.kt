@@ -16,6 +16,14 @@ interface CharacterDetailDao {
     """)
     fun getInventoryFlow(charId: Long, type: Type?): Flow<List<InventoryEntity>>
 
+    @Query("""
+    SELECT * FROM inventory_items 
+    WHERE characterId = :charId 
+      AND (:type IS NULL OR itemType = :type)
+    ORDER BY sortOrder ASC, name ASC
+""")
+    suspend fun getInventoryList(charId: Long, type: Type?): List<InventoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItem(item: InventoryEntity)
 

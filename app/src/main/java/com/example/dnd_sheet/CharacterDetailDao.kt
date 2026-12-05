@@ -88,6 +88,9 @@ interface CharacterDetailDao {
         features.forEach { insertFeature(it) }
     }
 
+    @Update
+    suspend fun updateSkill(skill: SkillEntity)
+
 
     // Ячейки заклинаний
     @Query("SELECT * FROM spell_slots WHERE characterId = :charId")

@@ -195,18 +195,13 @@ class CharacterRepository @Inject constructor(
 
     suspend fun toggleSkill(characterId: Long, skillName: String) {
         val skills = detailDao.getSkillsFlow(characterId).first()
-        val updatedSkills = skills.map { entity ->
-            if (entity.name == skillName) {
-                val newLevel = when (entity.proficiency) {
-                    ProficiencyLevel.NONE -> ProficiencyLevel.PROFICIENT
-                    ProficiencyLevel.PROFICIENT -> ProficiencyLevel.EXPERTISE
-                    ProficiencyLevel.EXPERTISE -> ProficiencyLevel.NONE
-                }
-                entity.copy(proficiency = newLevel)
-            } else entity
+        val skill = skills.find { it.name == skillName } ?: return
+        val newLevel = when (skill.proficiency) {
+            ProficiencyLevel.NONE -> ProficiencyLevel.PROFICIENT
+            ProficiencyLevel.PROFICIENT -> ProficiencyLevel.EXPERTISE
+            ProficiencyLevel.EXPERTISE -> ProficiencyLevel.NONE
         }
-        detailDao.clearSkills(characterId)
-        detailDao.insertSkills(updatedSkills)
+        detailDao.updateSkill(skill.copy(proficiency = newLevel))
     }
 
 

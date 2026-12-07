@@ -34,7 +34,6 @@ data class CharacterEntity(
     val notes: String,
     val proficiencies: String,
 
-
     val proficientSaves: List<StatType>,
     val saveExtraBonuses: Map<StatType, Int>,
 

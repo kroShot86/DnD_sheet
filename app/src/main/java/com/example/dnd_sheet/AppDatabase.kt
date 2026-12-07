@@ -6,6 +6,8 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.dnd_sheet.Data.CharacterEntity
+import com.example.dnd_sheet.Models.*
+import kotlinx.serialization.json.Json
 
 @Database(
     entities = [
@@ -30,6 +32,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun cacheDao(): CacheDao
 
     companion object {
+        private val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        }
+
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("""
@@ -70,10 +79,30 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("DROP TABLE IF EXISTS characters")
+                data class Row(
+                    val id: Long, val inventory: String, val skills: String,
+                    val attacks: String, val spells: String,
+                    val spellSlots: String, val features: String
+                )
+
+                val rows = mutableListOf<Row>()
+                db.query("SELECT id, inventory, skills, attacks, spells, spellSlots, features FROM characters")
+                    .use { c ->
+                        while (c.moveToNext()) {
+                            rows += Row(
+                                id = c.getLong(0),
+                                inventory = c.getString(1) ?: "[]",
+                                skills = c.getString(2) ?: "[]",
+                                attacks = c.getString(3) ?: "[]",
+                                spells = c.getString(4) ?: "[]",
+                                spellSlots = c.getString(5) ?: "{}",
+                                features = c.getString(6) ?: "[]"
+                            )
+                        }
+                    }
 
                 db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS `characters` (
+                    CREATE TABLE IF NOT EXISTS `characters_new` (
                         `id` INTEGER NOT NULL, `nickname` TEXT NOT NULL, 
                         `characterClass` TEXT NOT NULL, `level` INTEGER NOT NULL, 
                         `exp` INTEGER NOT NULL, `strength` INTEGER NOT NULL, 
@@ -88,9 +117,30 @@ abstract class AppDatabase : RoomDatabase() {
                         `bonds` TEXT NOT NULL, `flaws` TEXT NOT NULL, 
                         `notes` TEXT NOT NULL, `proficiencies` TEXT NOT NULL, 
                         `proficientSaves` TEXT NOT NULL, `saveExtraBonuses` TEXT NOT NULL, 
-                        `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`)
+                        `sortOrder` INTEGER NOT NULL DEFAULT 0, 
+                        PRIMARY KEY(`id`)
                     )
                 """.trimIndent())
+
+                db.execSQL("""
+                    INSERT INTO characters_new (
+                        id, nickname, characterClass, level, exp, strength, dexterity, constitution,
+                        intelligence, wisdom, charisma, currentHp, maxHp, currentState,
+                        deathSavesSuccesses, deathSavesFailures, currentCountDice, maxCountDice,
+                        avatarUri, alignment, backstory, ideals, bonds, flaws, notes,
+                        proficiencies, proficientSaves, saveExtraBonuses, sortOrder
+                    )
+                    SELECT 
+                        id, nickname, characterClass, level, exp, strength, dexterity, constitution,
+                        intelligence, wisdom, charisma, currentHp, maxHp, currentState,
+                        deathSavesSuccesses, deathSavesFailures, currentCountDice, maxCountDice,
+                        avatarUri, alignment, backstory, ideals, bonds, flaws, notes,
+                        proficiencies, proficientSaves, saveExtraBonuses, sortOrder
+                    FROM characters
+                """.trimIndent())
+
+                db.execSQL("DROP TABLE characters")
+                db.execSQL("ALTER TABLE characters_new RENAME TO characters")
 
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `inventory_items` (
@@ -106,8 +156,9 @@ abstract class AppDatabase : RoomDatabase() {
 
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `skills` (
-                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, `name` TEXT NOT NULL, 
-                        `stat` TEXT NOT NULL, `proficiency` TEXT NOT NULL, `extraBonus` INTEGER NOT NULL, 
+                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, 
+                        `name` TEXT NOT NULL, `stat` TEXT NOT NULL, 
+                        `proficiency` TEXT NOT NULL, `extraBonus` INTEGER NOT NULL, 
                         PRIMARY KEY(`id`), 
                         FOREIGN KEY(`characterId`) REFERENCES `characters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
                     )
@@ -116,8 +167,9 @@ abstract class AppDatabase : RoomDatabase() {
 
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `attacks` (
-                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, `name` TEXT NOT NULL, 
-                        `attackBonus` TEXT NOT NULL, `damage` TEXT NOT NULL, `damageType` TEXT NOT NULL, 
+                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, 
+                        `name` TEXT NOT NULL, `attackBonus` TEXT NOT NULL, 
+                        `damage` TEXT NOT NULL, `damageType` TEXT NOT NULL, 
                         PRIMARY KEY(`id`), 
                         FOREIGN KEY(`characterId`) REFERENCES `characters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
                     )
@@ -126,10 +178,12 @@ abstract class AppDatabase : RoomDatabase() {
 
                 db.execSQL("""
                     CREATE TABLE IF NOT EXISTS `spells` (
-                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, `name` TEXT NOT NULL, 
-                        `level` TEXT NOT NULL, `description` TEXT NOT NULL, `isPrepared` INTEGER NOT NULL, 
-                        `school` TEXT NOT NULL, `castTime` TEXT NOT NULL, `range` TEXT NOT NULL, 
-                        `components` TEXT NOT NULL, `duration` TEXT NOT NULL, 
+                        `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, 
+                        `name` TEXT NOT NULL, `level` TEXT NOT NULL, 
+                        `description` TEXT NOT NULL, `isPrepared` INTEGER NOT NULL, 
+                        `school` TEXT NOT NULL, `castTime` TEXT NOT NULL, 
+                        `range` TEXT NOT NULL, `components` TEXT NOT NULL, 
+                        `duration` TEXT NOT NULL, 
                         PRIMARY KEY(`id`), 
                         FOREIGN KEY(`characterId`) REFERENCES `characters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
                     )
@@ -140,7 +194,7 @@ abstract class AppDatabase : RoomDatabase() {
                     CREATE TABLE IF NOT EXISTS `features` (
                         `id` INTEGER NOT NULL, `characterId` INTEGER NOT NULL, 
                         `name` TEXT NOT NULL, `description` TEXT NOT NULL, 
-                        `sortOrder` INTEGER NOT NULL DEFAULT 0, 
+                        `sortOrder` INTEGER NOT NULL, 
                         PRIMARY KEY(`id`), 
                         FOREIGN KEY(`characterId`) REFERENCES `characters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
                     )
@@ -155,6 +209,87 @@ abstract class AppDatabase : RoomDatabase() {
                         FOREIGN KEY(`characterId`) REFERENCES `characters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE 
                     )
                 """.trimIndent())
+
+                rows.forEach { row ->
+                    val charId = row.id
+
+                    val items: List<Item> = try {
+                        json.decodeFromString<List<Item>>(row.inventory)
+                    } catch (e: Exception) { emptyList() }
+                    items.forEach { item ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO inventory_items
+                            (id, characterId, name, weight, count, itemType, damage, damageType, armorClass, armorType, effect, description)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(
+                                item.id, charId, item.name, item.weight, item.count, item.itemType.name,
+                                (item as? Weapon)?.damage,
+                                (item as? Weapon)?.damageType,
+                                (item as? Armor)?.armorClass,
+                                (item as? Armor)?.armorType,
+                                (item as? Consumable)?.effect,
+                                (item as? SimpleItem)?.description
+                            )
+                        )
+                    }
+
+                    val skills: List<Skill> = try {
+                        json.decodeFromString<List<Skill>>(row.skills)
+                    } catch (e: Exception) { emptyList() }
+                    skills.forEachIndexed { index, skill ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO skills (id, characterId, name, stat, proficiency, extraBonus)
+                            VALUES (?, ?, ?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(charId * 1000L + index, charId, skill.name, skill.stat.name, skill.proficiency.name, skill.extraBonus)
+                        )
+                    }
+
+                    val attacks: List<Attack> = try {
+                        json.decodeFromString<List<Attack>>(row.attacks)
+                    } catch (e: Exception) { emptyList() }
+                    attacks.forEach { a ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO attacks (id, characterId, name, attackBonus, damage, damageType)
+                            VALUES (?, ?, ?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(a.id, charId, a.name, a.attackBonus, a.damage, a.damageType)
+                        )
+                    }
+
+                    val spells: List<Spell> = try {
+                        json.decodeFromString<List<Spell>>(row.spells)
+                    } catch (e: Exception) { emptyList() }
+                    spells.forEach { s ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO spells
+                            (id, characterId, name, level, description, isPrepared, school, castTime, range, components, duration)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(s.id, charId, s.name, s.level.name, s.description, if (s.isPrepared) 1 else 0,
+                                s.school, s.castTime, s.range, s.components, s.duration)
+                        )
+                    }
+
+                    val features: List<Feature> = try {
+                        json.decodeFromString<List<Feature>>(row.features)
+                    } catch (e: Exception) { emptyList() }
+                    features.forEachIndexed { index, f ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO features (id, characterId, name, description, sortOrder)
+                            VALUES (?, ?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(f.id, charId, f.name, f.description, index)
+                        )
+                    }
+
+                    val slotsMap: Map<SpellLevel, SpellSlots> = try {
+                        json.decodeFromString<Map<SpellLevel, SpellSlots>>(row.spellSlots)
+                    } catch (e: Exception) { emptyMap() }
+                    slotsMap.forEach { (level, slots) ->
+                        db.execSQL(
+                            """INSERT OR REPLACE INTO spell_slots (characterId, level, max, used)
+                            VALUES (?, ?, ?, ?)""".trimIndent(),
+                            arrayOf(charId, level.name, slots.max, slots.used)
+                        )
+                    }
+                }
             }
         }
 
@@ -171,6 +306,11 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5
+        )
     }
 }

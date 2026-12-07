@@ -22,7 +22,8 @@ sealed interface ItemUiState {
         val items: List<ItemDto>,
         val lastUpdated: Long?,
         val isStale: Boolean,
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
+        val isRefreshing: Boolean = false
     ) : ItemUiState
     data class Error(val message: String) : ItemUiState
 }
@@ -41,7 +42,7 @@ class ItemSearchViewModel @Inject constructor(
     init {
         refresh()
 
-        // 2. Слушаем поиск
+        // Слушаем поиск
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
@@ -62,31 +63,36 @@ class ItemSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.value = ItemUiState.Loading
-            val result = cacheRepository.refreshItems()
             val query = _searchQuery.value
 
-            if (result.isFailure) {
-                _uiState.value = ItemUiState.Error(
-                    result.exceptionOrNull()?.message ?: "Не удалось обновить данные"
-                )
-                return@launch
+            if (_uiState.value !is ItemUiState.Success) {
+                _uiState.value = ItemUiState.Loading
+            } else {
+                val currentSuccess = _uiState.value as ItemUiState.Success
+                _uiState.value = currentSuccess.copy(isRefreshing = true)
             }
 
-            if (query.isBlank()) _uiState.value = ItemUiState.Idle
-            else triggerSearch(query)
+            val result = cacheRepository.refreshItems()
+
+            if (query.isBlank()) {
+                _uiState.value = ItemUiState.Idle
+            } else {
+                triggerSearch(query, result.exceptionOrNull()?.message)
+            }
         }
     }
 
-    private fun triggerSearch(query: String) {
+    private fun triggerSearch(query: String, refreshError: String? = null) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             val cached = cacheRepository.searchItems(query)
+
             _uiState.value = ItemUiState.Success(
                 items = cached.data,
                 lastUpdated = cached.lastUpdated,
-                isStale = cached.lastError != null,
-                errorMessage = cached.lastError
+                isStale = cached.lastError != null || refreshError != null,
+                errorMessage = refreshError ?: cached.lastError,
+                isRefreshing = false
             )
         }
     }

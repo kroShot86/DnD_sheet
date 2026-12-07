@@ -134,17 +134,29 @@ class CharacterRepository @Inject constructor(
 
     suspend fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int, filter: Type) {
         if (fromIndex == toIndex) return
+
         val dbFilter = if (filter == Type.ALL) null else filter
+        val filteredList = detailDao.getInventoryList(characterId, dbFilter)
 
-        val list = detailDao.getInventoryList(characterId, dbFilter).toMutableList()
-        if (fromIndex in list.indices && toIndex in list.indices) {
-            val item = list.removeAt(fromIndex)
-            list.add(toIndex, item)
+        if (fromIndex !in filteredList.indices || toIndex !in filteredList.indices) return
 
-            detailDao.updateInventoryOrder(
-                list.mapIndexed { index, e -> e.copy(sortOrder = index) }
-            )
-        }
+        val movedItem = filteredList[fromIndex]
+        val targetItem = filteredList[toIndex]
+
+
+        val fullList = detailDao.getInventoryList(characterId, null).toMutableList()
+
+        val fromFullIndex = fullList.indexOfFirst { it.id == movedItem.id }
+        val toFullIndex = fullList.indexOfFirst { it.id == targetItem.id }
+
+        if (fromFullIndex == -1 || toFullIndex == -1) return
+
+        val itemToMove = fullList.removeAt(fromFullIndex)
+        fullList.add(toFullIndex, itemToMove)
+
+        detailDao.updateInventoryOrder(
+            fullList.mapIndexed { index, entity -> entity.copy(sortOrder = index) }
+        )
     }
 
     suspend fun moveFeature(characterId: Long, fromIndex: Int, toIndex: Int) {

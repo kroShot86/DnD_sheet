@@ -22,7 +22,8 @@ sealed interface SpellUiState {
         val spells: List<SpellDto>,
         val lastUpdated: Long?,
         val isStale: Boolean,
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
+        val isRefreshing: Boolean = false
     ) : SpellUiState
     data class Error(val message: String) : SpellUiState
 }
@@ -61,31 +62,36 @@ class SpellSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.value = SpellUiState.Loading
-            val result = cacheRepository.refreshSpells()
             val query = _searchQuery.value
 
-            if (result.isFailure) {
-                _uiState.value = SpellUiState.Error(
-                    result.exceptionOrNull()?.message ?: "Не удалось обновить данные"
-                )
-                return@launch
+            if (_uiState.value !is SpellUiState.Success) {
+                _uiState.value = SpellUiState.Loading
+            } else {
+                val currentSuccess = _uiState.value as SpellUiState.Success
+                _uiState.value = currentSuccess.copy(isRefreshing = true)
             }
 
-            if (query.isBlank()) _uiState.value = SpellUiState.Idle
-            else triggerSearch(query)
+            val result = cacheRepository.refreshSpells()
+
+            if (query.isBlank()) {
+                _uiState.value = SpellUiState.Idle
+            } else {
+                triggerSearch(query, result.exceptionOrNull()?.message)
+            }
         }
     }
 
-    private fun triggerSearch(query: String) {
+    private fun triggerSearch(query: String, refreshError: String? = null) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             val cached = cacheRepository.searchSpells(query)
+
             _uiState.value = SpellUiState.Success(
                 spells = cached.data,
                 lastUpdated = cached.lastUpdated,
-                isStale = cached.lastError != null,
-                errorMessage = cached.lastError
+                isStale = cached.lastError != null || refreshError != null,
+                errorMessage = refreshError ?: cached.lastError,
+                isRefreshing = false
             )
         }
     }

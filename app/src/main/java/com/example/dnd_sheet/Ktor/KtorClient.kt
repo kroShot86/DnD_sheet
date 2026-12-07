@@ -31,16 +31,19 @@ class KtorClient @Inject constructor(
     private var cachedMode: Boolean? = null
     private var cachedScenario: String? = null
 
+    private val realClientForMock: HttpClient by lazy { createRealClient() }
+
     suspend fun getClient(): HttpClient {
         val currentMode = testModeManager.isTestMode.first()
         val currentScenario = testModeManager.scenario.first()
 
         if (cachedClient == null || cachedMode != currentMode || cachedScenario != currentScenario) {
+            cachedClient?.close()
 
-            if (!currentMode) {
-                cachedClient = createRealClient()
+            cachedClient = if (!currentMode) {
+                createRealClient()
             } else {
-                cachedClient = when (currentScenario) {
+                when (currentScenario) {
                     "SLOW" -> {
                         HttpClient(getMockEngineForSlow()) {
                             install(ContentNegotiation) {
@@ -85,10 +88,9 @@ class KtorClient @Inject constructor(
     }
 
     private fun getMockEngineForSlow(): HttpClientEngine {
-        val realClient = createRealClient()
         return MockEngine { request ->
             delay(3000L)
-            val response = realClient.get(request.url)
+            val response = realClientForMock.get(request.url)
             respond(
                 content = response.bodyAsText(),
                 status = response.status,

@@ -456,6 +456,11 @@ fun ItemDialog(
                                         )
                                     }
                                 }
+                                if (state.isRefreshing) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                    )
+                                }
                             }
                             CacheStatusRow(
                                 lastUpdated = state.lastUpdated,
@@ -898,6 +903,9 @@ fun SpellDialog(
                                             }
                                         )
                                     }
+                                }
+                                if (state.isRefreshing) {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 }
                             }
                             CacheStatusRow(

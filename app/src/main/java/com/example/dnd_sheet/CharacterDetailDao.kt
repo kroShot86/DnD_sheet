@@ -36,6 +36,9 @@ interface CharacterDetailDao {
     @Query("SELECT * FROM inventory_items WHERE id = :id")
     suspend fun getItemById(id: Long): InventoryEntity?
 
+    @Query("UPDATE inventory_items SET sortOrder = :newOrder WHERE id = :itemId")
+    suspend fun updateItemOrder(itemId: Long, newOrder: Int)
+
     @Transaction
     suspend fun updateInventoryOrder(items: List<InventoryEntity>) {
         items.forEach { insertItem(it) }

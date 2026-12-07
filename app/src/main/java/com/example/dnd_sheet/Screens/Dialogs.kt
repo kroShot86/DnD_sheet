@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.dnd_sheet.DangerRed
 import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
@@ -291,6 +292,60 @@ fun DeleteAttackDialog(
 }
 
 
+@Composable
+fun LongRestDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xE6151010),
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                text = "🌙 Продолжительный отдых",
+                color = GoldText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+        },
+        text = {
+            Text(
+                text = "Вы совершаете длительный отдых. Это действие:\n\n" +
+                        "• Восстановит здоровье до максимума\n" +
+                        "• Восстановит все кости хитов\n" +
+                        "• Восстановит все ячейки заклинаний\n\n" +
+                        "Продолжить?",
+                color = Color.LightGray,
+                fontSize = 14.sp
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GoldText,
+                    contentColor = Color.Black
+                )
+            ) {
+                Text("Завершить отдых", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                border = BorderStroke(1.dp, Color.Gray)
+            ) {
+                Text("Отмена", color = Color.LightGray)
+            }
+        }
+    )
+}
+
+
 //InventoryScreen диалоги
 @Composable
 fun ItemDialog(
@@ -304,7 +359,6 @@ fun ItemDialog(
     var newCount by remember { mutableStateOf(itemToEdit?.count?.toString() ?: "1") }
     var newType by remember { mutableStateOf(itemToEdit?.itemType ?: Type.WEAPONS) }
 
-    // Специфичные поля для разных типов
     var weaponDamage by remember { mutableStateOf((itemToEdit as? Weapon)?.damage ?: "") }
     var weaponDamageType by remember { mutableStateOf((itemToEdit as? Weapon)?.damageType ?: "") }
     var armorClass by remember { mutableStateOf((itemToEdit as? Armor)?.armorClass?.toString() ?: "") }
@@ -352,58 +406,71 @@ fun ItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                when (val state = uiState) {
-                    is ItemUiState.Loading -> {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    is ItemUiState.Error -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { itemSearchViewModel.retry() }) {
-                                Text("Повторить", color = GoldText)
-                            }
+                if (newName.isNotBlank()) {
+                    when (val state = uiState) {
+                        is ItemUiState.Loading -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
-                    }
-                    is ItemUiState.Success -> {
-                        if (state.items.isNotEmpty()) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .heightIn(max = 120.dp)
-                                    .background(Color(0xFF2A1B1B), RoundedCornerShape(8.dp))
-                            ) {
-                                items(state.items) { dto ->
-                                    DropdownMenuItem(
-                                        text = { Text(dto.name, color = Color.White) },
-                                        onClick = {
-                                            newName = dto.name
-                                            newWeight = dto.weight.toString()
-                                            newCount = dto.count.toString()
-
-                                            newType = when (dto.itemType) {
-                                                "weapon" -> Type.WEAPONS
-                                                "armor" -> Type.ARMORS
-                                                "consumable" -> Type.CONSUMABLES
-                                                "magic" -> Type.MAGIC_ITEMS
-                                                else -> Type.OTHER
-                                            }
-
-                                            weaponDamage = dto.damage ?: ""
-                                            weaponDamageType = dto.damageType ?: ""
-                                            armorClass = dto.armorClass?.toString() ?: ""
-                                            armorType = dto.armorType ?: ""
-                                            consumableEffect = dto.effect ?: ""
-                                            simpleDescription = dto.description ?: ""
-
-                                            itemSearchViewModel.onQueryChange("")
-                                            focusManager.clearFocus()
-                                            keyboardController?.hide()
-                                        }
-                                    )
+                        is ItemUiState.Error -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
+                                TextButton(onClick = { itemSearchViewModel.refresh() }) {
+                                    Text("Повторить", color = GoldText)
                                 }
                             }
                         }
+                        is ItemUiState.Success -> {
+                            if (state.items.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .heightIn(max = 120.dp)
+                                        .background(Color(0xFF2A1B1B), RoundedCornerShape(8.dp))
+                                ) {
+                                    items(state.items) { dto ->
+                                        DropdownMenuItem(
+                                            text = { Text(dto.name, color = Color.White) },
+                                            onClick = {
+                                                newName = dto.name
+                                                newWeight = dto.weight.toString()
+                                                newCount = dto.count.toString()
+
+                                                newType = when (dto.itemType) {
+                                                    "weapon" -> Type.WEAPONS
+                                                    "armor" -> Type.ARMORS
+                                                    "consumable" -> Type.CONSUMABLES
+                                                    "magic" -> Type.MAGIC_ITEMS
+                                                    else -> Type.OTHER
+                                                }
+
+                                                weaponDamage = dto.damage ?: ""
+                                                weaponDamageType = dto.damageType ?: ""
+                                                armorClass = dto.armorClass?.toString() ?: ""
+                                                armorType = dto.armorType ?: ""
+                                                consumableEffect = dto.effect ?: ""
+                                                simpleDescription = dto.description ?: ""
+
+                                                itemSearchViewModel.onQueryChange("")
+                                                focusManager.clearFocus()
+                                                keyboardController?.hide()
+                                            }
+                                        )
+                                    }
+                                }
+                                if (state.isRefreshing) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                    )
+                                }
+                            }
+                            CacheStatusRow(
+                                lastUpdated = state.lastUpdated,
+                                isStale = state.isStale,
+                                errorMessage = state.errorMessage,
+                                onRefresh = { itemSearchViewModel.refresh() }
+                            )
+                        }
+                        else -> {}
                     }
-                    else -> {}
                 }
 
                 OutlinedTextField(
@@ -737,17 +804,14 @@ fun DeleteItemDialog(
 @Composable
 fun SpellDialog(
     spellToEdit: Spell? = null,
-    searchViewModel: SpellSearchViewModel,
+    uiState: SpellUiState,
+    onQueryChange: (String) -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (Spell) -> Unit
 ) {
-    var currentSpell by remember(spellToEdit) {
-        mutableStateOf(spellToEdit ?: Spell())
-    }
-
+    var currentSpell by remember(spellToEdit) { mutableStateOf(spellToEdit ?: Spell()) }
     var expanded by remember { mutableStateOf(false) }
-    val uiState by searchViewModel.uiState.collectAsState()
-
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -767,12 +831,11 @@ fun SpellDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-
                 OutlinedTextField(
                     value = currentSpell.name,
                     onValueChange = { newValue ->
                         currentSpell = currentSpell.copy(name = newValue)
-                        searchViewModel.onQueryChange(newValue)
+                        onQueryChange(newValue)
                     },
                     label = { Text("Название") },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -787,64 +850,73 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-                when (val state = uiState) {
-                    is SpellUiState.Loading -> {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
-                    is SpellUiState.Error -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                            TextButton(onClick = { searchViewModel.retry() }) {
-                                Text("Повторить", color = TextCyan)
-                            }
+                if (currentSpell.name.isNotBlank()) {
+                    when (val state = uiState) {
+                        is SpellUiState.Loading -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
-                    }
-                    is SpellUiState.Success -> {
-                        if (state.spells.isNotEmpty()) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .heightIn(max = 120.dp)
-                                    .background(Color(0xFF101820), RoundedCornerShape(8.dp))
-                            ) {
-                                items(state.spells) { dto ->
-                                    DropdownMenuItem(
-                                        text = { Text(dto.nameRu, color = Color.White) },
-                                        onClick = {
-
-                                            val lvlInt = dto.level.filter { it.isDigit() }.toIntOrNull()
-                                            val parsedLevel = when(lvlInt) {
-                                                0 -> SpellLevel.CANTRIP
-                                                1 -> SpellLevel.LEVEL_1
-                                                2 -> SpellLevel.LEVEL_2
-                                                3 -> SpellLevel.LEVEL_3
-                                                4 -> SpellLevel.LEVEL_4
-                                                5 -> SpellLevel.LEVEL_5
-                                                6 -> SpellLevel.LEVEL_6
-                                                7 -> SpellLevel.LEVEL_7
-                                                8 -> SpellLevel.LEVEL_8
-                                                9 -> SpellLevel.LEVEL_9
-                                                else -> SpellLevel.CANTRIP
-                                            }
-
-                                            currentSpell = currentSpell.copy(
-                                                name = dto.nameRu,
-                                                description = dto.text,
-                                                school = dto.school,
-                                                castTime = dto.time,
-                                                range = dto.distance,
-                                                components = dto.components,
-                                                duration = dto.duration,
-                                                level = parsedLevel
-                                            )
-                                            searchViewModel.onQueryChange("")
-
-                                        }
-                                    )
+                        is SpellUiState.Error -> {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
+                                TextButton(onClick = { onRefresh() }) {
+                                    Text("Повторить", color = TextCyan)
                                 }
                             }
                         }
+                        is SpellUiState.Success -> {
+                            if (state.spells.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .heightIn(max = 120.dp)
+                                        .background(Color(0xFF101820), RoundedCornerShape(8.dp))
+                                ) {
+                                    items(state.spells) { dto ->
+                                        DropdownMenuItem(
+                                            text = { Text(dto.nameRu, color = Color.White) },
+                                            onClick = {
+                                                val lvlInt = dto.level.filter { it.isDigit() }.toIntOrNull()
+                                                val parsedLevel = when(lvlInt) {
+                                                    0 -> SpellLevel.CANTRIP
+                                                    1 -> SpellLevel.LEVEL_1
+                                                    2 -> SpellLevel.LEVEL_2
+                                                    3 -> SpellLevel.LEVEL_3
+                                                    4 -> SpellLevel.LEVEL_4
+                                                    5 -> SpellLevel.LEVEL_5
+                                                    6 -> SpellLevel.LEVEL_6
+                                                    7 -> SpellLevel.LEVEL_7
+                                                    8 -> SpellLevel.LEVEL_8
+                                                    9 -> SpellLevel.LEVEL_9
+                                                    else -> SpellLevel.CANTRIP
+                                                }
+
+                                                currentSpell = currentSpell.copy(
+                                                    name = dto.nameRu,
+                                                    description = dto.text,
+                                                    school = dto.school,
+                                                    castTime = dto.time,
+                                                    range = dto.distance,
+                                                    components = dto.components,
+                                                    duration = dto.duration,
+                                                    level = parsedLevel
+                                                )
+                                                onQueryChange("")
+                                            }
+                                        )
+                                    }
+                                }
+                                if (state.isRefreshing) {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                            CacheStatusRow(
+                                lastUpdated = state.lastUpdated,
+                                isStale = state.isStale,
+                                errorMessage = state.errorMessage,
+                                onRefresh = { onRefresh() }
+                            )
+                        }
+                        else -> {}
                     }
-                    else -> {}
                 }
 
                 Box {
@@ -871,7 +943,6 @@ fun SpellDialog(
                                     expanded = false
                                 }
                             )
-
                         }
                     }
                 }
@@ -910,7 +981,6 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-
                 OutlinedTextField(
                     value = currentSpell.range,
                     onValueChange = { currentSpell = currentSpell.copy(range = it) },
@@ -928,7 +998,6 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-
                 OutlinedTextField(
                     value = currentSpell.components,
                     onValueChange = { currentSpell = currentSpell.copy(components = it) },
@@ -945,7 +1014,6 @@ fun SpellDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
-
 
                 OutlinedTextField(
                     value = currentSpell.duration,
@@ -1138,3 +1206,49 @@ fun FeatureDialog(
     )
 }
 
+@Composable
+fun CacheStatusRow(
+    lastUpdated: Long?,
+    isStale: Boolean,
+    errorMessage: String?,
+    onRefresh: () -> Unit
+) {
+    val formatter = remember {
+        java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+    }
+    val updatedText = lastUpdated?.takeIf { it > 0 }
+        ?.let { formatter.format(java.util.Date(it)) }
+        ?: "никогда"
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            if (isStale) {
+                Text(
+                    "⚠ Данные могут быть устаревшими",
+                    color = Color(0xFFFFB74D),
+                    fontSize = 11.sp
+                )
+            }
+            Text(
+                "Обновлено: $updatedText",
+                color = Color.Gray,
+                fontSize = 11.sp
+            )
+            if (errorMessage != null) {
+                Text(
+                    "Ошибка: $errorMessage",
+                    color = Color(0xFFFF5252),
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        TextButton(onClick = onRefresh) {
+            Text("Обновить", color = Color(0xFFFFD700), fontSize = 11.sp)
+        }
+    }
+}

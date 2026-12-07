@@ -74,7 +74,9 @@ data class CharacterAttributes(
     val spellSlots: Map<SpellLevel, SpellSlots> = emptyMap(),
 
     val features: List<Feature> = emptyList(),
-    val proficiencies: String = ""
+    val proficiencies: String = "",
+
+    val sortOrder: Int = 0
 
 ){
 

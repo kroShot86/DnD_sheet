@@ -1,7 +1,9 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.0"
+    alias(libs.plugins.devtools.ksp)
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
+    id("com.google.dagger.hilt.android")
 }
 
 android {
@@ -18,6 +20,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+
     }
 
     buildTypes {
@@ -33,7 +37,17 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+
+    sourceSets {
+        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
+    }
+
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -82,9 +96,30 @@ dependencies {
     implementation("io.ktor:ktor-client-content-negotiation:3.1.1")
     implementation("io.ktor:ktor-serialization-kotlinx-json:3.1.1")
     implementation("io.ktor:ktor-client-logging:3.1.1")
+    implementation("io.ktor:ktor-client-mock:3.1.1")
 
 
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.9.0")
+
+    // Hilt
+    implementation("com.google.dagger:hilt-android:2.59.2") // <-- Обновил версию
+    ksp("com.google.dagger:hilt-compiler:2.59.2")
+
+    // Hilt для ViewModel в Compose
+    implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
+
+    // Room
+    val roomVersion = "2.8.4" // <-- Обновили версию
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
+    androidTestImplementation("androidx.room:room-testing:$roomVersion")
+
+    // Room Testing (для проверки миграций в тестах)
+    androidTestImplementation("androidx.room:room-testing:$roomVersion")
+
+
+
 }

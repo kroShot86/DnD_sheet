@@ -46,6 +46,7 @@ fun MagikScreen(
     spellUiState: SpellUiState,
     onSpellQueryChange: (String) -> Unit,
     onSpellRefresh: () -> Unit,
+    onSilentRefresh: () -> Unit,
     onAddSpell: (Spell) -> Unit,
     onUpdateSpell: (Spell) -> Unit,
     onRemoveSpell: (Long) -> Unit,
@@ -232,6 +233,7 @@ fun MagikScreen(
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
             onRefresh = onSpellRefresh,
+            onSilentRefresh = onSilentRefresh,
             onDismiss = { showAddDialog = false },
             onSave = { onAddSpell(it) }
         )
@@ -243,6 +245,7 @@ fun MagikScreen(
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
             onRefresh = onSpellRefresh,
+            onSilentRefresh = onSilentRefresh,
             onDismiss = { spellToEdit = null },
             onSave = { onUpdateSpell(it); spellToEdit = null }
         )
@@ -490,6 +493,7 @@ fun PreviewMagikScreen() {
             spellUiState = SpellUiState.Idle,
             onSpellQueryChange = {},
             onSpellRefresh = {},
+            onSilentRefresh = {},
             onAddSpell = {},
             onUpdateSpell = {},
             onRemoveSpell = {},

@@ -81,6 +81,7 @@ import com.example.dnd_sheet.unfocusedBorder
 @Composable
 fun CharacterScreen(
     character: CharacterAttributes,
+    allCharacters: List<CharacterAttributes>,
     takeDamage: (Int) -> Unit,
     heal: (Int) -> Unit,
     updateDeathSave: (Boolean, Int) -> Unit,
@@ -333,6 +334,8 @@ fun CharacterScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
 
+
+            AppSummary(characters = allCharacters, modifier = Modifier.padding(bottom = 10.dp))
 
 
             Card(
@@ -1101,6 +1104,7 @@ fun PreviewCharacterScreen() {
     DnD_sheetTheme {
         CharacterScreen(
             character = CharacterAttributes(nickname = "Арагорн", characterClass = "Следопыт", currentHp = 10, exp = 5000, level = 4),
+            allCharacters = listOf(CharacterAttributes(nickname = "Арагорн", characterClass = "Следопыт", currentHp = 10, exp = 5000, level = 4)),
             takeDamage = {},
             heal = {},
             updateDeathSave = {_,_ ->},

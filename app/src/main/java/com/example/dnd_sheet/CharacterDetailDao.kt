@@ -39,6 +39,25 @@ interface CharacterDetailDao {
     @Query("UPDATE inventory_items SET sortOrder = :newOrder WHERE id = :itemId")
     suspend fun updateItemOrder(itemId: Long, newOrder: Int)
 
+    @Query("SELECT * FROM inventory_items")
+    fun getAllInventoryFlow(): Flow<List<InventoryEntity>>
+
+    @Query("""
+    SELECT * FROM inventory_items 
+    WHERE characterId = :charId 
+      AND (:type IS NULL OR itemType = :type)
+      AND (name LIKE '%' || :search || '%')
+    ORDER BY 
+      CASE WHEN :sortBy = 'name' THEN name END ASC,
+      CASE WHEN :sortBy = 'weight' THEN weight END DESC
+""")
+    fun getFilteredInventoryFlow(
+        charId: Long,
+        type: Type?,
+        search: String,
+        sortBy: String
+    ): Flow<List<InventoryEntity>>
+
     @Transaction
     suspend fun updateInventoryOrder(items: List<InventoryEntity>) {
         items.forEach { insertItem(it) }

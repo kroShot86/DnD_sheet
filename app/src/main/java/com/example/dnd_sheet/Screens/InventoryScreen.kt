@@ -34,7 +34,11 @@ fun InventoryScreen(
     character: CharacterAttributes,
     inventory: List<Item>,
     selectedFilter: Type,
+    searchQuery: String,
+    sortBy: String,
     onFilterChange: (Type) -> Unit,
+    onSearchChange: (String) -> Unit,
+    onSortChange: (String) -> Unit,
     addItem: (Item) -> Unit,
     updateItem: (Item) -> Unit,
     removeItem: (Long) -> Unit,
@@ -88,6 +92,35 @@ fun InventoryScreen(
                 FilterButton("✨", "Маг предметы", selectedFilter == Type.MAGIC_ITEMS, Modifier.weight(1f)) { onFilterChange(Type.MAGIC_ITEMS) }
                 FilterButton("\uD83D\uDCE6", "Другое", selectedFilter == Type.OTHER, Modifier.weight(1f)) { onFilterChange(Type.OTHER) }
                 FilterButton("\uD83C\uDF92", "Все предметы", selectedFilter == Type.ALL, Modifier.weight(1f)) { onFilterChange(Type.ALL) }
+            }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                label = { Text("Поиск по названию") },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = GoldText,
+                    unfocusedBorderColor = GoldText.copy(alpha = 0.3f)
+                )
+            )
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onSortChange("name") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (sortBy == "name") GoldText else Color.Gray
+                    )
+                ) { Text("По имени", color = Color.Black) }
+
+                Button(
+                    onClick = { onSortChange("weight") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (sortBy == "weight") GoldText else Color.Gray
+                    )
+                ) { Text("По весу", color = Color.Black) }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

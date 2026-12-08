@@ -42,7 +42,6 @@ class ItemSearchViewModel @Inject constructor(
     init {
         refresh()
 
-        // Слушаем поиск
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
@@ -63,21 +62,30 @@ class ItemSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            _uiState.value = ItemUiState.Loading
+            val result = cacheRepository.refreshItems()
             val query = _searchQuery.value
 
-            if (_uiState.value !is ItemUiState.Success) {
-                _uiState.value = ItemUiState.Loading
-            } else {
-                val currentSuccess = _uiState.value as ItemUiState.Success
-                _uiState.value = currentSuccess.copy(isRefreshing = true)
+            val cached = cacheRepository.searchItems(query)
+
+            if (result.isFailure) {
+                _uiState.value = ItemUiState.Success(
+                    items = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = true,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+                return@launch
             }
 
-            val result = cacheRepository.refreshItems()
-
-            if (query.isBlank()) {
-                _uiState.value = ItemUiState.Idle
-            } else {
-                triggerSearch(query, result.exceptionOrNull()?.message)
+            if (query.isBlank()) _uiState.value = ItemUiState.Idle
+            else {
+                _uiState.value = ItemUiState.Success(
+                    items = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = false,
+                    errorMessage = null
+                )
             }
         }
     }
@@ -96,4 +104,20 @@ class ItemSearchViewModel @Inject constructor(
             )
         }
     }
+
+    fun silentRefresh() {
+        viewModelScope.launch {
+            val result = cacheRepository.refreshItems()
+            val query = _searchQuery.value
+            val cached = cacheRepository.searchItems(query)
+
+            _uiState.value = ItemUiState.Success(
+                items = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = result.isFailure,
+                errorMessage = result.exceptionOrNull()?.message
+            )
+        }
+    }
+
 }

@@ -119,6 +119,8 @@ fun MainScreen(
                 TestModePanel(testModeManager)
             }
 
+            AppSummary(characters = characters, modifier = Modifier.padding(bottom = 16.dp))
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)

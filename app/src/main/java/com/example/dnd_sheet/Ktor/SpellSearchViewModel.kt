@@ -62,21 +62,30 @@ class SpellSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            _uiState.value = SpellUiState.Loading
+            val result = cacheRepository.refreshSpells()
             val query = _searchQuery.value
 
-            if (_uiState.value !is SpellUiState.Success) {
-                _uiState.value = SpellUiState.Loading
-            } else {
-                val currentSuccess = _uiState.value as SpellUiState.Success
-                _uiState.value = currentSuccess.copy(isRefreshing = true)
+            val cached = cacheRepository.searchSpells(query)
+
+            if (result.isFailure) {
+                _uiState.value = SpellUiState.Success(
+                    spells = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = true,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+                return@launch
             }
 
-            val result = cacheRepository.refreshSpells()
-
-            if (query.isBlank()) {
-                _uiState.value = SpellUiState.Idle
-            } else {
-                triggerSearch(query, result.exceptionOrNull()?.message)
+            if (query.isBlank()) _uiState.value = SpellUiState.Idle
+            else {
+                _uiState.value = SpellUiState.Success(
+                    spells = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = false,
+                    errorMessage = null
+                )
             }
         }
     }
@@ -95,4 +104,20 @@ class SpellSearchViewModel @Inject constructor(
             )
         }
     }
+
+    fun silentRefresh() {
+        viewModelScope.launch {
+            val result = cacheRepository.refreshSpells()
+            val query = _searchQuery.value
+            val cached = cacheRepository.searchSpells(query)
+
+            _uiState.value = SpellUiState.Success(
+                spells = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = result.isFailure,
+                errorMessage = result.exceptionOrNull()?.message
+            )
+        }
+    }
+
 }

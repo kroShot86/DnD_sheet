@@ -28,6 +28,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.dnd_sheet.DangerRed
 import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
@@ -41,6 +44,7 @@ import com.example.dnd_sheet.Models.SpellLevel
 import com.example.dnd_sheet.Models.Weapon
 import com.example.dnd_sheet.TextCyan
 import com.example.dnd_sheet.clearFocusOnTap
+import kotlinx.coroutines.delay
 
 
 //MainScreen диалоги
@@ -369,6 +373,16 @@ fun ItemDialog(
     val uiState by itemSearchViewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(60_000)
+                itemSearchViewModel.silentRefresh()
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -807,11 +821,22 @@ fun SpellDialog(
     uiState: SpellUiState,
     onQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
+    onSilentRefresh: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (Spell) -> Unit
 ) {
     var currentSpell by remember(spellToEdit) { mutableStateOf(spellToEdit ?: Spell()) }
     var expanded by remember { mutableStateOf(false) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(Unit) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(60_000)
+                onSilentRefresh()
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -916,6 +941,8 @@ fun SpellDialog(
                             )
                         }
                         else -> {}
+
+
                     }
                 }
 
@@ -1213,30 +1240,30 @@ fun CacheStatusRow(
     errorMessage: String?,
     onRefresh: () -> Unit
 ) {
-    val formatter = remember {
-        java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+    var timeText by remember(lastUpdated) {
+        mutableStateOf(formatTimeAgo(lastUpdated))
     }
-    val updatedText = lastUpdated?.takeIf { it > 0 }
-        ?.let { formatter.format(java.util.Date(it)) }
-        ?: "никогда"
+
+    LaunchedEffect(lastUpdated) {
+        while (true) {
+            delay(60_000)
+            timeText = formatTimeAgo(lastUpdated)
+        }
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            if (isStale) {
+            if (isStale || errorMessage != null) {
                 Text(
-                    "⚠ Данные могут быть устаревшими",
+                    "⚠ Свежих данных нет (показаны сохраненные)",
                     color = Color(0xFFFFB74D),
                     fontSize = 11.sp
                 )
             }
-            Text(
-                "Обновлено: $updatedText",
-                color = Color.Gray,
-                fontSize = 11.sp
-            )
+            Text("Последнее обновление: $timeText", color = Color.Gray, fontSize = 11.sp)
             if (errorMessage != null) {
                 Text(
                     "Ошибка: $errorMessage",
@@ -1252,3 +1279,17 @@ fun CacheStatusRow(
         }
     }
 }
+
+
+fun formatTimeAgo(timestamp: Long?): String {
+    if (timestamp == null || timestamp == 0L) return "никогда"
+    val diff = System.currentTimeMillis() - timestamp
+    return when {
+        diff < 60_000 -> "только что"
+        diff < 3_600_000 -> "${diff / 60_000} мин назад"
+        diff < 86_400_000 -> "${diff / 3_600_000} ч назад"
+        else -> "${diff / 86_400_000} дн назад"
+    }
+}
+
+

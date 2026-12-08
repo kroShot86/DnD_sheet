@@ -1,10 +1,12 @@
 package com.example.dnd_sheet
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -19,6 +21,7 @@ import com.example.dnd_sheet.Models.Type
 import com.example.dnd_sheet.Screens.*
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import com.example.dnd_sheet.Ktor.TestModeManager
+import kotlinx.coroutines.delay
 
 @Serializable data object MainScreenRoute : NavKey
 @Serializable data class CharacterScreenRoute(val characterId: Long) : NavKey
@@ -60,6 +63,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                 if (character != null) {
                     CharacterScreen(
                         character = character!!,
+                        allCharacters = characters,
                         takeDamage = { characterViewModel.takeDamage(route.characterId, it) },
                         heal = { characterViewModel.heal(route.characterId, it) },
                         updateDeathSave = { isSuccess, delta -> characterViewModel.updateDeathSave(route.characterId, isSuccess, delta) },
@@ -81,6 +85,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         toBack = { backStack.removeLastOrNull() },
                         modifier = modifier
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -89,17 +95,30 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                 val character by characterFlow.collectAsState(initial = null)
 
                 if (character != null) {
-                    var selectedFilter by remember { mutableStateOf(Type.ALL) }
+                    var selectedFilter by rememberSaveable { mutableStateOf(Type.ALL) }
+                    var searchQuery by rememberSaveable { mutableStateOf("") }
+                    var sortBy by rememberSaveable { mutableStateOf("name") }
+                    var debouncedQuery by remember { mutableStateOf("") }
 
-                    val inventoryFlow = characterViewModel.getInventoryFlow(route.characterId, selectedFilter)
+                    LaunchedEffect(searchQuery) {
+                        delay(300)
+                        debouncedQuery = searchQuery
+                    }
+
+                    val inventoryFlow = characterViewModel.getFilteredInventoryFlow(
+                        route.characterId, selectedFilter, debouncedQuery, sortBy
+                    )
                     val inventory by inventoryFlow.collectAsState(initial = emptyList())
-
 
                     InventoryScreen(
                         character = character!!,
                         inventory = inventory,
                         selectedFilter = selectedFilter,
+                        searchQuery = searchQuery,
+                        sortBy = sortBy,
                         onFilterChange = { selectedFilter = it },
+                        onSearchChange = { searchQuery = it },
+                        onSortChange = { sortBy = it },
                         addItem = { item -> characterViewModel.addItem(route.characterId, item) },
                         updateItem = { item -> characterViewModel.updateItem(route.characterId, item) },
                         removeItem = { itemId -> characterViewModel.removeItem(itemId) },
@@ -107,6 +126,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         onMoveItem = { from, to -> characterViewModel.moveInventoryItem(route.characterId, from, to, selectedFilter) },
                         toBack = { backStack.removeLastOrNull() }
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -124,6 +145,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         onUpdateStat = { stat, value -> characterViewModel.updateStat(route.characterId, stat, value) },
                         toBack = { backStack.removeLastOrNull() }
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -142,6 +165,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         onUpdateNotes = { notes -> characterViewModel.updateNotes(route.characterId, notes) },
                         toBack = { backStack.removeLastOrNull() },
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -158,6 +183,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         spellUiState = spellUiState,
                         onSpellQueryChange = { query -> spellViewModel.onQueryChange(query) },
                         onSpellRefresh = { spellViewModel.refresh() },
+                        onSilentRefresh = { spellViewModel.silentRefresh() },
                         onAddSpell = { spell -> characterViewModel.addSpell(route.characterId, spell) },
                         onUpdateSpell = { spell -> characterViewModel.updateSpell(route.characterId, spell) },
                         onRemoveSpell = { spellId -> characterViewModel.removeSpell(spellId) },
@@ -168,6 +194,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         reset = { characterViewModel.reset(route.characterId) },
                         toBack = { backStack.removeLastOrNull() }
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -185,6 +213,8 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                         onMoveFeature = { from, to -> characterViewModel.moveFeature(route.characterId, from, to) },
                         toBack = { backStack.removeLastOrNull() },
                     )
+                } else {
+                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
         }

@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dnd_sheet.*
 import com.example.dnd_sheet.Models.CharacterAttributes
 import com.example.dnd_sheet.Models.Spell
@@ -37,8 +39,6 @@ import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import com.example.dnd_sheet.R
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.navigation.compose.hiltViewModel
-
 
 @Composable
 fun MagikScreen(
@@ -46,6 +46,7 @@ fun MagikScreen(
     spellUiState: SpellUiState,
     onSpellQueryChange: (String) -> Unit,
     onSpellRefresh: () -> Unit,
+    onSilentRefresh: () -> Unit,
     onAddSpell: (Spell) -> Unit,
     onUpdateSpell: (Spell) -> Unit,
     onRemoveSpell: (Long) -> Unit,
@@ -56,16 +57,15 @@ fun MagikScreen(
     reset: () -> Unit,
     toBack: () -> Unit
 ) {
-
-
-    var showAddDialog by remember { mutableStateOf(false) }
-    var spellToEdit by remember { mutableStateOf<Spell?>(null) }
-    var spellToDelete by remember { mutableStateOf<Spell?>(null) }
-    var slotToEdit by remember { mutableStateOf<SpellLevel?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var spellToEditId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var spellToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var slotToEdit by rememberSaveable { mutableStateOf<SpellLevel?>(null) }
+    var showLongRestDialog by rememberSaveable { mutableStateOf(false) }
 
     val spellsByLevel = character.spells.groupBy { it.level }
-
-    var showLongRestDialog by remember { mutableStateOf(false) }
+    val spellToEdit = spellToEditId?.let { id -> character.spells.find { it.id == id } }
+    val spellToDelete = spellToDeleteId?.let { id -> character.spells.find { it.id == id } }
 
     Box(
         modifier = Modifier
@@ -96,6 +96,7 @@ fun MagikScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 50.dp)
+
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -205,8 +206,8 @@ fun MagikScreen(
                             SpellCard(
                                 spell = spell,
                                 onTogglePrepared = { onTogglePrepared(spell.id) },
-                                onEdit = { spellToEdit = spell },
-                                onDelete = { spellToDelete = spell }
+                                onEdit = { spellToEditId = spell.id },
+                                onDelete = { spellToDeleteId = spell.id }
                             )
                         }
                     }
@@ -225,13 +226,13 @@ fun MagikScreen(
         }
     }
 
-
     if (showAddDialog) {
         SpellDialog(
             spellToEdit = null,
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
             onRefresh = onSpellRefresh,
+            onSilentRefresh = onSilentRefresh,
             onDismiss = { showAddDialog = false },
             onSave = { onAddSpell(it) }
         )
@@ -243,35 +244,40 @@ fun MagikScreen(
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
             onRefresh = onSpellRefresh,
-            onDismiss = { spellToEdit = null },
-            onSave = { onUpdateSpell(it); spellToEdit = null }
+            onSilentRefresh = onSilentRefresh,
+            onDismiss = { spellToEditId = null },
+            onSave = { onUpdateSpell(it); spellToEditId = null }
         )
     }
 
     if (spellToDelete != null) {
         AlertDialog(
-            onDismissRequest = { spellToDelete = null },
+            onDismissRequest = { spellToDeleteId = null },
             containerColor = Color(0xE6101520),
             title = { Text("Удалить заклинание?", color = Color.White) },
-            text = { Text("Вы уверены, что хотите удалить «${spellToDelete?.name}»?", color = Color.LightGray) },
+            text = { Text("Вы уверены, что хотите удалить «${spellToDelete.name}»?", color = Color.LightGray) },
             confirmButton = {
                 Button(
-                    onClick = { onRemoveSpell(spellToDelete!!.id); spellToDelete = null },
+                    onClick = { onRemoveSpell(spellToDelete.id); spellToDeleteId = null },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
                 ) { Text("Удалить") }
             },
             dismissButton = {
-                OutlinedButton(onClick = { spellToDelete = null }) { Text("Отмена", color = Color.LightGray) }
+                OutlinedButton(onClick = { spellToDeleteId = null }) { Text("Отмена", color = Color.LightGray) }
             }
         )
     }
 
     if (slotToEdit != null) {
-        val currentMax = character.spellSlots[slotToEdit!!]?.max ?: 0
+        val currentLevel = slotToEdit!!
+        val currentMax = character.spellSlots[currentLevel]?.max ?: 0
         SpellSlotDialog(
             currentMax = currentMax,
             onDismiss = { slotToEdit = null },
-            onSave = { onUpdateSlot(slotToEdit!!, it); slotToEdit = null }
+            onSave = {
+                onUpdateSlot(currentLevel, it)
+                slotToEdit = null
+            }
         )
     }
 
@@ -291,7 +297,6 @@ fun SpellSlotCard(
     onUse: () -> Unit,
     onRestore: () -> Unit
 ) {
-
     val totalDisplayed = slots.max.coerceAtMost(5)
     val available = (slots.max - slots.used).coerceAtLeast(0)
 
@@ -318,7 +323,6 @@ fun SpellSlotCard(
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(totalDisplayed) { index ->
                     val isAvailable = index < available
-
                     Box(
                         modifier = Modifier
                             .size(10.dp)
@@ -345,9 +349,7 @@ fun SpellSlotCard(
             )
         }
     }
-
 }
-
 
 @Composable
 fun SpellCard(
@@ -356,7 +358,7 @@ fun SpellCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -368,7 +370,6 @@ fun SpellCard(
         )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -428,7 +429,6 @@ fun SpellCard(
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
             Spacer(modifier = Modifier.height(10.dp))
-
 
             if (spell.description.isNotEmpty()) {
                 Text(
@@ -490,6 +490,7 @@ fun PreviewMagikScreen() {
             spellUiState = SpellUiState.Idle,
             onSpellQueryChange = {},
             onSpellRefresh = {},
+            onSilentRefresh = {},
             onAddSpell = {},
             onUpdateSpell = {},
             onRemoveSpell = {},

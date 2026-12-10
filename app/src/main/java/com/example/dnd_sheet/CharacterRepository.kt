@@ -23,7 +23,19 @@ class CharacterRepository @Inject constructor(
     fun getCharactersFlow(): Flow<List<CharacterAttributes>> {
         return characterDao.getAllCharactersFlow().map { entities ->
             entities.map { it.toDomain() }
+        }.combine(detailDao.getAllInventoryFlow()) { chars, allInv ->
+            val invByCharId = allInv.groupBy { it.characterId }
+            chars.map { char ->
+                val inv = invByCharId[char.id]?.map { it.toDomain() } ?: emptyList()
+                char.copy(inventory = inv)
+            }
         }
+    }
+
+    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String, sortBy: String): Flow<List<Item>> {
+        val dbFilter = if (filter == Type.ALL) null else filter
+        return detailDao.getFilteredInventoryFlow(characterId, dbFilter, search, sortBy)
+            .map { list -> list.map { it.toDomain() } }
     }
 
     fun getFullCharacterFlow(id: Long, filterType: Type? = null): Flow<CharacterAttributes?> {

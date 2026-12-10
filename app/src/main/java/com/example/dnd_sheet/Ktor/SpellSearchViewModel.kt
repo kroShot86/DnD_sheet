@@ -40,7 +40,7 @@ class SpellSearchViewModel @Inject constructor(
     val uiState: StateFlow<SpellUiState> = _uiState.asStateFlow()
 
     init {
-        refresh()
+        //refresh()
 
         viewModelScope.launch {
             _searchQuery
@@ -48,7 +48,12 @@ class SpellSearchViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collectLatest { query ->
                     if (query.isBlank()) {
-                        _uiState.value = SpellUiState.Idle
+                        val currentState = _uiState.value
+                        if (currentState is SpellUiState.Success) {
+                            _uiState.value = currentState.copy(spells = emptyList())
+                        } else {
+                            _uiState.value = SpellUiState.Idle
+                        }
                     } else {
                         triggerSearch(query)
                     }
@@ -62,21 +67,37 @@ class SpellSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
+            _uiState.value = SpellUiState.Loading
+            val result = cacheRepository.refreshSpells()
             val query = _searchQuery.value
 
-            if (_uiState.value !is SpellUiState.Success) {
-                _uiState.value = SpellUiState.Loading
-            } else {
-                val currentSuccess = _uiState.value as SpellUiState.Success
-                _uiState.value = currentSuccess.copy(isRefreshing = true)
+            val cached = cacheRepository.searchSpells(query)
+
+            if (result.isFailure) {
+                _uiState.value = SpellUiState.Success(
+                    spells = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = true,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+                return@launch
             }
 
-            val result = cacheRepository.refreshSpells()
-
             if (query.isBlank()) {
-                _uiState.value = SpellUiState.Idle
+                _uiState.value = SpellUiState.Success(
+                    spells = emptyList(),
+                    lastUpdated = cached.lastUpdated,
+                    isStale = result.isFailure,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
             } else {
-                triggerSearch(query, result.exceptionOrNull()?.message)
+                _uiState.value = SpellUiState.Success(
+                    spells = cached.data,
+                    lastUpdated = cached.lastUpdated,
+                    isStale = result.isFailure,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
             }
         }
     }
@@ -95,4 +116,21 @@ class SpellSearchViewModel @Inject constructor(
             )
         }
     }
+
+    fun silentRefresh() {
+        viewModelScope.launch {
+            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
+            val result = cacheRepository.refreshSpells()
+            val query = _searchQuery.value
+            val cached = cacheRepository.searchSpells(query)
+
+            _uiState.value = SpellUiState.Success(
+                spells = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = result.isFailure,
+                errorMessage = result.exceptionOrNull()?.message
+            )
+        }
+    }
+
 }

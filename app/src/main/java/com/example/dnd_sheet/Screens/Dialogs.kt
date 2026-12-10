@@ -25,9 +25,13 @@ import com.example.dnd_sheet.Models.Type
 import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.dnd_sheet.DangerRed
 import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
@@ -41,6 +45,8 @@ import com.example.dnd_sheet.Models.SpellLevel
 import com.example.dnd_sheet.Models.Weapon
 import com.example.dnd_sheet.TextCyan
 import com.example.dnd_sheet.clearFocusOnTap
+import kotlinx.coroutines.delay
+import java.util.UUID
 
 
 //MainScreen диалоги
@@ -109,7 +115,7 @@ fun NumberInputDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
-    var amount by remember { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -354,21 +360,34 @@ fun ItemDialog(
     onDismiss: () -> Unit,
     onSaveItem: (Item) -> Unit
 ) {
-    var newName by remember { mutableStateOf(itemToEdit?.name ?: "") }
-    var newWeight by remember { mutableStateOf(itemToEdit?.weight?.toString() ?: "") }
-    var newCount by remember { mutableStateOf(itemToEdit?.count?.toString() ?: "1") }
-    var newType by remember { mutableStateOf(itemToEdit?.itemType ?: Type.WEAPONS) }
+    var newName by rememberSaveable { mutableStateOf(itemToEdit?.name ?: "") }
+    var newWeight by rememberSaveable { mutableStateOf(itemToEdit?.weight?.toString() ?: "") }
+    var newCount by rememberSaveable { mutableStateOf(itemToEdit?.count?.toString() ?: "1") }
+    var newType by rememberSaveable { mutableStateOf(itemToEdit?.itemType ?: Type.WEAPONS) }
 
-    var weaponDamage by remember { mutableStateOf((itemToEdit as? Weapon)?.damage ?: "") }
-    var weaponDamageType by remember { mutableStateOf((itemToEdit as? Weapon)?.damageType ?: "") }
-    var armorClass by remember { mutableStateOf((itemToEdit as? Armor)?.armorClass?.toString() ?: "") }
-    var armorType by remember { mutableStateOf((itemToEdit as? Armor)?.armorType ?: "") }
-    var consumableEffect by remember { mutableStateOf((itemToEdit as? Consumable)?.effect ?: "") }
-    var simpleDescription by remember { mutableStateOf((itemToEdit as? SimpleItem)?.description ?: "") }
+    var weaponDamage by rememberSaveable { mutableStateOf((itemToEdit as? Weapon)?.damage ?: "") }
+    var weaponDamageType by rememberSaveable { mutableStateOf((itemToEdit as? Weapon)?.damageType ?: "") }
+    var armorClass by rememberSaveable { mutableStateOf((itemToEdit as? Armor)?.armorClass?.toString() ?: "") }
+    var armorType by rememberSaveable { mutableStateOf((itemToEdit as? Armor)?.armorType ?: "") }
+    var consumableEffect by rememberSaveable { mutableStateOf((itemToEdit as? Consumable)?.effect ?: "") }
+    var simpleDescription by rememberSaveable { mutableStateOf((itemToEdit as? SimpleItem)?.description ?: "") }
 
     val uiState by itemSearchViewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    var alreadyRefreshed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!alreadyRefreshed) {
+            alreadyRefreshed = true
+            itemSearchViewModel.silentRefresh()
+        }
+        while (true) {
+            delay(60_000)
+            itemSearchViewModel.silentRefresh()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -408,9 +427,7 @@ fun ItemDialog(
 
                 if (newName.isNotBlank()) {
                     when (val state = uiState) {
-                        is ItemUiState.Loading -> {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
+                        is ItemUiState.Loading -> { }
                         is ItemUiState.Error -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Нет сети", color = Color.Red, fontSize = 12.sp)
@@ -456,21 +473,28 @@ fun ItemDialog(
                                         )
                                     }
                                 }
-                                if (state.isRefreshing) {
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                                    )
-                                }
                             }
-                            CacheStatusRow(
-                                lastUpdated = state.lastUpdated,
-                                isStale = state.isStale,
-                                errorMessage = state.errorMessage,
-                                onRefresh = { itemSearchViewModel.refresh() }
-                            )
                         }
                         else -> {}
                     }
+                }
+
+                val successState = uiState as? ItemUiState.Success
+                val isLoading = uiState is ItemUiState.Loading || successState?.isRefreshing == true
+
+                if (successState != null) {
+                    CacheStatusRow(
+                        lastUpdated = successState.lastUpdated,
+                        isStale = successState.isStale,
+                        errorMessage = successState.errorMessage,
+                        onRefresh = { itemSearchViewModel.refresh() }
+                    )
+                }
+                if (isLoading) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        color = Color(0xFFFFD700)
+                    )
                 }
 
                 OutlinedTextField(
@@ -807,11 +831,36 @@ fun SpellDialog(
     uiState: SpellUiState,
     onQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
+    onSilentRefresh: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (Spell) -> Unit
 ) {
-    var currentSpell by remember(spellToEdit) { mutableStateOf(spellToEdit ?: Spell()) }
+
+    var name by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.name ?: "") }
+    var school by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.school ?: "") }
+    var castTime by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.castTime ?: "") }
+    var range by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.range ?: "") }
+    var components by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.components ?: "") }
+    var duration by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.duration ?: "") }
+    var description by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.description ?: "") }
+    var level by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.level ?: SpellLevel.CANTRIP) }
+    var isPrepared by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.isPrepared ?: false) }
+    var id by rememberSaveable(spellToEdit) { mutableStateOf(spellToEdit?.id ?: UUID.randomUUID().mostSignificantBits and Long.MAX_VALUE) }
+
     var expanded by remember { mutableStateOf(false) }
+
+    var alreadyRefreshed by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!alreadyRefreshed) {
+            alreadyRefreshed = true
+            onSilentRefresh()
+        }
+        while (true) {
+            delay(60_000)
+            onSilentRefresh()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -832,9 +881,9 @@ fun SpellDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 OutlinedTextField(
-                    value = currentSpell.name,
+                    value = name,
                     onValueChange = { newValue ->
-                        currentSpell = currentSpell.copy(name = newValue)
+                        name = newValue
                         onQueryChange(newValue)
                     },
                     label = { Text("Название") },
@@ -850,11 +899,9 @@ fun SpellDialog(
                     singleLine = true
                 )
 
-                if (currentSpell.name.isNotBlank()) {
+                if (name.isNotBlank()) {
                     when (val state = uiState) {
-                        is SpellUiState.Loading -> {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
+                        is SpellUiState.Loading -> { }
                         is SpellUiState.Error -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Нет сети", color = Color.Red, fontSize = 12.sp)
@@ -889,34 +936,36 @@ fun SpellDialog(
                                                     else -> SpellLevel.CANTRIP
                                                 }
 
-                                                currentSpell = currentSpell.copy(
-                                                    name = dto.nameRu,
-                                                    description = dto.text,
-                                                    school = dto.school,
-                                                    castTime = dto.time,
-                                                    range = dto.distance,
-                                                    components = dto.components,
-                                                    duration = dto.duration,
-                                                    level = parsedLevel
-                                                )
+                                                name = dto.nameRu
+                                                description = dto.text
+                                                school = dto.school
+                                                castTime = dto.time
+                                                range = dto.distance
+                                                components = dto.components
+                                                duration = dto.duration
+                                                level = parsedLevel
+
                                                 onQueryChange("")
                                             }
                                         )
                                     }
                                 }
-                                if (state.isRefreshing) {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                }
                             }
-                            CacheStatusRow(
-                                lastUpdated = state.lastUpdated,
-                                isStale = state.isStale,
-                                errorMessage = state.errorMessage,
-                                onRefresh = { onRefresh() }
-                            )
                         }
                         else -> {}
                     }
+                }
+
+
+                val state = uiState as? SpellUiState.Success
+                CacheStatusRow(
+                    lastUpdated = state?.lastUpdated,
+                    isStale = state?.isStale ?: true,
+                    errorMessage = state?.errorMessage,
+                    onRefresh = { onRefresh() }
+                )
+                if (uiState is SpellUiState.Loading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
 
                 Box {
@@ -927,7 +976,7 @@ fun SpellDialog(
                         border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextCyan)
                     ) {
-                        Text(text = "Уровень: ${currentSpell.level.displayName}", modifier = Modifier.weight(1f))
+                        Text(text = "Уровень: ${level.displayName}", modifier = Modifier.weight(1f))
                         Text("▼")
                     }
                     DropdownMenu(
@@ -937,9 +986,9 @@ fun SpellDialog(
                     ) {
                         SpellLevel.entries.forEach { lvl ->
                             DropdownMenuItem(
-                                text = { Text(lvl.displayName, color = if (currentSpell.level == lvl) TextCyan else Color.White) },
+                                text = { Text(lvl.displayName, color = if (level == lvl) TextCyan else Color.White) },
                                 onClick = {
-                                    currentSpell = currentSpell.copy(level = lvl)
+                                    level = lvl
                                     expanded = false
                                 }
                             )
@@ -948,8 +997,8 @@ fun SpellDialog(
                 }
 
                 OutlinedTextField(
-                    value = currentSpell.school,
-                    onValueChange = { currentSpell = currentSpell.copy(school = it) },
+                    value = school,
+                    onValueChange = { school = it },
                     label = { Text("Школа магии") },
                     placeholder = { Text("напр. Воплощение", color = Color.DarkGray) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -965,8 +1014,8 @@ fun SpellDialog(
                 )
 
                 OutlinedTextField(
-                    value = currentSpell.castTime,
-                    onValueChange = { currentSpell = currentSpell.copy(castTime = it) },
+                    value = castTime,
+                    onValueChange = { castTime = it },
                     label = { Text("Время накладывания") },
                     placeholder = { Text("напр. 1 действие", color = Color.DarkGray) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -982,8 +1031,8 @@ fun SpellDialog(
                 )
 
                 OutlinedTextField(
-                    value = currentSpell.range,
-                    onValueChange = { currentSpell = currentSpell.copy(range = it) },
+                    value = range,
+                    onValueChange = { range = it },
                     label = { Text("Дистанция") },
                     placeholder = { Text("напр. 60 футов", color = Color.DarkGray) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -999,8 +1048,8 @@ fun SpellDialog(
                 )
 
                 OutlinedTextField(
-                    value = currentSpell.components,
-                    onValueChange = { currentSpell = currentSpell.copy(components = it) },
+                    value = components,
+                    onValueChange = { components = it },
                     label = { Text("Компоненты") },
                     placeholder = { Text("напр. В, С, М", color = Color.DarkGray) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1016,8 +1065,8 @@ fun SpellDialog(
                 )
 
                 OutlinedTextField(
-                    value = currentSpell.duration,
-                    onValueChange = { currentSpell = currentSpell.copy(duration = it) },
+                    value = duration,
+                    onValueChange = { duration = it },
                     label = { Text("Длительность") },
                     placeholder = { Text("напр. Мгновенная", color = Color.DarkGray) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -1033,8 +1082,8 @@ fun SpellDialog(
                 )
 
                 OutlinedTextField(
-                    value = currentSpell.description,
-                    onValueChange = { currentSpell = currentSpell.copy(description = it) },
+                    value = description,
+                    onValueChange = { description = it },
                     label = { Text("Описание / Эффект") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -1051,10 +1100,22 @@ fun SpellDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(currentSpell)
+                    val updatedSpell = Spell(
+                        id = id,
+                        name = name,
+                        school = school,
+                        castTime = castTime,
+                        range = range,
+                        components = components,
+                        duration = duration,
+                        description = description,
+                        level = level,
+                        isPrepared = isPrepared
+                    )
+                    onSave(updatedSpell)
                     onDismiss()
                 },
-                enabled = currentSpell.name.isNotBlank(),
+                enabled = name.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = TextCyan, contentColor = Color.Black)
             ) {
                 Text(if (spellToEdit == null) "Добавить" else "Сохранить", fontWeight = FontWeight.Bold)
@@ -1213,30 +1274,30 @@ fun CacheStatusRow(
     errorMessage: String?,
     onRefresh: () -> Unit
 ) {
-    val formatter = remember {
-        java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault())
+    var timeText by remember(lastUpdated) {
+        mutableStateOf(formatTimeAgo(lastUpdated))
     }
-    val updatedText = lastUpdated?.takeIf { it > 0 }
-        ?.let { formatter.format(java.util.Date(it)) }
-        ?: "никогда"
+
+    LaunchedEffect(lastUpdated) {
+        while (true) {
+            delay(60_000)
+            timeText = formatTimeAgo(lastUpdated)
+        }
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            if (isStale) {
+            if (isStale || errorMessage != null) {
                 Text(
-                    "⚠ Данные могут быть устаревшими",
+                    "⚠ Свежих данных нет (показаны сохраненные)",
                     color = Color(0xFFFFB74D),
                     fontSize = 11.sp
                 )
             }
-            Text(
-                "Обновлено: $updatedText",
-                color = Color.Gray,
-                fontSize = 11.sp
-            )
+            Text("Последнее обновление: $timeText", color = Color.Gray, fontSize = 11.sp)
             if (errorMessage != null) {
                 Text(
                     "Ошибка: $errorMessage",
@@ -1252,3 +1313,17 @@ fun CacheStatusRow(
         }
     }
 }
+
+
+fun formatTimeAgo(timestamp: Long?): String {
+    if (timestamp == null || timestamp == 0L) return "никогда"
+    val diff = System.currentTimeMillis() - timestamp
+    return when {
+        diff < 60_000 -> "только что"
+        diff < 3_600_000 -> "${diff / 60_000} мин назад"
+        diff < 86_400_000 -> "${diff / 3_600_000} ч назад"
+        else -> "${diff / 86_400_000} дн назад"
+    }
+}
+
+

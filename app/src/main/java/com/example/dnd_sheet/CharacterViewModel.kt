@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dnd_sheet.Models.*
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -41,6 +42,10 @@ class CharacterViewModel @Inject constructor(
 
     fun updateCharacter(id: Long, newCharacter: CharacterAttributes) {
         saveCharacter(newCharacter)
+    }
+
+    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String, sortBy: String): Flow<List<Item>> {
+        return repository.getFilteredInventoryFlow(characterId, filter, search, sortBy)
     }
 
     fun moveCharacter(fromIndex: Int, toIndex: Int) {
@@ -116,9 +121,6 @@ class CharacterViewModel @Inject constructor(
         viewModelScope.launch { repository.longRest(id) }
     }
 
-    fun getInventoryFlow(characterId: Long, filter: Type?): kotlinx.coroutines.flow.Flow<List<Item>> {
-        return repository.getInventoryFlow(characterId, filter)
-    }
 
     fun addItem(id: Long, item: Item) = viewModelScope.launch { repository.insertItem(id, item) }
     fun updateItem(id: Long, item: Item) = viewModelScope.launch { repository.updateItem(id, item) }

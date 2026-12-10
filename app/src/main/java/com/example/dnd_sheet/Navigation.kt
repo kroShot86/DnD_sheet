@@ -20,6 +20,7 @@ import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.Models.Type
 import com.example.dnd_sheet.Screens.*
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import com.example.dnd_sheet.Ktor.ItemSearchViewModel
 import com.example.dnd_sheet.Ktor.TestModeManager
 import kotlinx.coroutines.delay
 
@@ -32,7 +33,13 @@ import kotlinx.coroutines.delay
 @Serializable data class FeaturesScreenRoute(val characterId: Long) : NavKey
 
 @Composable
-fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestModeManager, modifier: Modifier) {
+fun AppNavigation(
+    characterViewModel: CharacterViewModel,
+    itemViewModel: ItemSearchViewModel,
+    spellViewModel: SpellSearchViewModel,
+    testModeManager: TestModeManager,
+    modifier: Modifier
+) {
     val backStack = rememberNavBackStack(MainScreenRoute)
     val characters by characterViewModel.charactersState.collectAsState()
 
@@ -112,6 +119,7 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
 
                     InventoryScreen(
                         character = character!!,
+                        itemSearchViewModel = itemViewModel,
                         inventory = inventory,
                         selectedFilter = selectedFilter,
                         searchQuery = searchQuery,
@@ -170,12 +178,11 @@ fun AppNavigation(characterViewModel: CharacterViewModel, testModeManager: TestM
                 }
             }
 
-            entry <MagikScreenRoute> { route ->
+            entry<MagikScreenRoute> { route ->
                 val characterFlow = characterViewModel.repository.getFullCharacterFlow(route.characterId)
                 val character by characterFlow.collectAsState(initial = null)
 
-                if (character != null){
-                    val spellViewModel: SpellSearchViewModel = hiltViewModel()
+                if (character != null) {
                     val spellUiState by spellViewModel.uiState.collectAsState()
 
                     MagikScreen(

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,11 +119,11 @@ fun CharacterScreen(
 
     val context = LocalContext.current
 
-    var showDamageDialog by remember { mutableStateOf(false) }
-    var showHealDialog by remember { mutableStateOf(false) }
-    var showLongRestDialog by remember { mutableStateOf(false) }
+    var showDamageDialog by rememberSaveable { mutableStateOf(false) }
+    var showHealDialog by rememberSaveable { mutableStateOf(false) }
+    var showLongRestDialog by rememberSaveable { mutableStateOf(false) }
 
-    var attackToDelete by remember { mutableStateOf<Attack?>(null) }
+    var attackToDelete by rememberSaveable { mutableStateOf<Attack?>(null) }
 
     val cropLauncher = rememberLauncherForActivityResult(
         contract = CropImageContract()
@@ -496,8 +497,8 @@ fun CharacterScreen(
                 }
             }
 
-            var editingAttackId by remember { mutableStateOf<Long?>(null) }
-            var showNewAttackRow by remember { mutableStateOf(false) }
+            var editingAttackId by rememberSaveable { mutableStateOf<Long?>(null) }
+            var showNewAttackRow by rememberSaveable { mutableStateOf(false) }
 
             Text("⚔️ Атаки и заклинания", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeonBlue)
 
@@ -539,7 +540,7 @@ fun CharacterScreen(
 
 
                     if (showNewAttackRow) {
-                        var newAttack by remember { mutableStateOf(Attack()) }
+                        var newAttack by rememberSaveable { mutableStateOf(Attack()) }
 
 
                         AttackRow(

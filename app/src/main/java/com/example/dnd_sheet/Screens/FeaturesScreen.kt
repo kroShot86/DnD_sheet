@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -47,11 +48,11 @@ fun FeaturesScreen(
     onMoveFeature: (Int, Int) -> Unit,
     toBack: () -> Unit,
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var featureToEdit by remember { mutableStateOf<Feature?>(null) }
-    var featureToDelete by remember { mutableStateOf<Feature?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var featureToEdit by rememberSaveable { mutableStateOf<Feature?>(null) }
+    var featureToDelete by rememberSaveable { mutableStateOf<Feature?>(null) }
 
-    var localProficiencies by remember(character.id) { mutableStateOf(character.proficiencies) }
+    var localProficiencies by rememberSaveable(character.id) { mutableStateOf(character.proficiencies) }
 
 
     Box(

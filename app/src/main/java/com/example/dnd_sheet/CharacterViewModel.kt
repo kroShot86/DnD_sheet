@@ -121,9 +121,6 @@ class CharacterViewModel @Inject constructor(
         viewModelScope.launch { repository.longRest(id) }
     }
 
-    fun getInventoryFlow(characterId: Long, filter: Type?): kotlinx.coroutines.flow.Flow<List<Item>> {
-        return repository.getInventoryFlow(characterId, filter)
-    }
 
     fun addItem(id: Long, item: Item) = viewModelScope.launch { repository.insertItem(id, item) }
     fun updateItem(id: Long, item: Item) = viewModelScope.launch { repository.updateItem(id, item) }

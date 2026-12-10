@@ -40,7 +40,7 @@ class ItemSearchViewModel @Inject constructor(
     val uiState: StateFlow<ItemUiState> = _uiState.asStateFlow()
 
     init {
-        refresh()
+        //refresh()
 
         viewModelScope.launch {
             _searchQuery
@@ -48,7 +48,12 @@ class ItemSearchViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collectLatest { query ->
                     if (query.isBlank()) {
-                        _uiState.value = ItemUiState.Idle
+                        val current = _uiState.value
+                        if (current is ItemUiState.Success) {
+                            _uiState.value = current.copy(items = emptyList())
+                        } else {
+                            _uiState.value = ItemUiState.Idle
+                        }
                     } else {
                         triggerSearch(query)
                     }
@@ -62,31 +67,26 @@ class ItemSearchViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.value = ItemUiState.Loading
+            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
+            val currentState = _uiState.value
+            if (currentState is ItemUiState.Success) {
+                _uiState.value = currentState.copy(isRefreshing = true)
+            } else {
+                _uiState.value = ItemUiState.Loading
+            }
+
             val result = cacheRepository.refreshItems()
             val query = _searchQuery.value
 
             val cached = cacheRepository.searchItems(query)
 
-            if (result.isFailure) {
-                _uiState.value = ItemUiState.Success(
-                    items = cached.data,
-                    lastUpdated = cached.lastUpdated,
-                    isStale = true,
-                    errorMessage = result.exceptionOrNull()?.message
-                )
-                return@launch
-            }
-
-            if (query.isBlank()) _uiState.value = ItemUiState.Idle
-            else {
-                _uiState.value = ItemUiState.Success(
-                    items = cached.data,
-                    lastUpdated = cached.lastUpdated,
-                    isStale = false,
-                    errorMessage = null
-                )
-            }
+            _uiState.value = ItemUiState.Success(
+                items = cached.data,
+                lastUpdated = cached.lastUpdated,
+                isStale = result.isFailure,
+                errorMessage = result.exceptionOrNull()?.message,
+                isRefreshing = false
+            )
         }
     }
 
@@ -107,17 +107,25 @@ class ItemSearchViewModel @Inject constructor(
 
     fun silentRefresh() {
         viewModelScope.launch {
-            val result = cacheRepository.refreshItems()
-            val query = _searchQuery.value
-            val cached = cacheRepository.searchItems(query)
-
+            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
+            val cached = cacheRepository.searchItems(_searchQuery.value)
             _uiState.value = ItemUiState.Success(
                 items = cached.data,
                 lastUpdated = cached.lastUpdated,
+                isStale = true,
+                errorMessage = null
+            )
+
+            val result = cacheRepository.refreshItems()
+            val query = _searchQuery.value
+            val updated = cacheRepository.searchItems(query)
+
+            _uiState.value = ItemUiState.Success(
+                items = updated.data,
+                lastUpdated = updated.lastUpdated,
                 isStale = result.isFailure,
                 errorMessage = result.exceptionOrNull()?.message
             )
         }
     }
-
 }

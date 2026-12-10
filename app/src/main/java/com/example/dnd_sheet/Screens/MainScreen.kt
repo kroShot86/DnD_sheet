@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,7 @@ fun MainScreen(
 
 ) {
 
-    var characterToDelete by remember { mutableStateOf<CharacterAttributes?>(null) }
+    var characterToDelete by rememberSaveable { mutableStateOf<CharacterAttributes?>(null) }
 
     Box (modifier = Modifier.clearFocusOnTap()) {
         Image(

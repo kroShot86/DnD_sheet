@@ -9,11 +9,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -24,14 +26,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.dnd_sheet.*
+import com.example.dnd_sheet.Ktor.ItemSearchViewModel
 import com.example.dnd_sheet.Models.*
 import com.example.dnd_sheet.R
 
 @Composable
 fun InventoryScreen(
     character: CharacterAttributes,
+    itemSearchViewModel: ItemSearchViewModel,
     inventory: List<Item>,
     selectedFilter: Type,
     searchQuery: String,
@@ -46,10 +49,12 @@ fun InventoryScreen(
     onMoveItem: (Int, Int) -> Unit,
     toBack: () -> Unit,
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var itemToEdit by remember { mutableStateOf<Item?>(null) }
-    var itemToDelete by remember { mutableStateOf<Item?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var itemToEditId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var itemToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
 
+    val itemToEdit = itemToEditId?.let { id -> inventory.find { it.id == id } }
+    val itemToDelete = itemToDeleteId?.let { id -> inventory.find { it.id == id } }
 
     Box(modifier = Modifier.clearFocusOnTap()) {
         Image(
@@ -152,6 +157,7 @@ fun InventoryScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            /*
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
@@ -170,7 +176,7 @@ fun InventoryScreen(
                                 ) {
                                     Text("▼", fontSize = 16.sp, color = if (canDown) GoldText else Color.DarkGray)
                                 }
-                            }
+                            } */
 
                             Spacer(modifier = Modifier.width(4.dp))
 
@@ -200,11 +206,11 @@ fun InventoryScreen(
                                 Text("${formatWeight(item.totalWeight)} фнт", fontSize = 14.sp, color = GoldText.copy(alpha = 0.7f), textAlign = TextAlign.Center, modifier = Modifier.padding(end = 5.dp))
                             }
 
-                            IconButton(onClick = { itemToEdit = item }, modifier = Modifier.size(36.dp)) {
+                            IconButton(onClick = { itemToEditId = item.id }, modifier = Modifier.size(36.dp)) {
                                 Icon(Icons.Default.Edit, contentDescription = "Редактировать", tint = GoldText.copy(alpha = 0.7f))
                             }
 
-                            IconButton(onClick = { itemToDelete = item }, modifier = Modifier.size(36.dp)) {
+                            IconButton(onClick = { itemToDeleteId = item.id }, modifier = Modifier.size(36.dp)) {
                                 Icon(Icons.Default.Delete, contentDescription = "Удалить", tint = Color(0xFFFF5252).copy(alpha = 0.8f))
                             }
                         }
@@ -217,7 +223,7 @@ fun InventoryScreen(
     if (showAddDialog) {
         ItemDialog(
             itemToEdit = null,
-            itemSearchViewModel = hiltViewModel(),
+            itemSearchViewModel = itemSearchViewModel,
             onDismiss = { showAddDialog = false },
             onSaveItem = { newItem -> addItem(newItem) }
         )
@@ -226,17 +232,17 @@ fun InventoryScreen(
     if (itemToEdit != null) {
         ItemDialog(
             itemToEdit = itemToEdit,
-            itemSearchViewModel = hiltViewModel(),
-            onDismiss = { itemToEdit = null },
-            onSaveItem = { updatedItem -> updateItem(updatedItem); itemToEdit = null }
+            itemSearchViewModel = itemSearchViewModel,
+            onDismiss = { itemToEditId = null },
+            onSaveItem = { updatedItem -> updateItem(updatedItem); itemToEditId = null }
         )
     }
 
     if (itemToDelete != null) {
         DeleteItemDialog(
-            itemToDelete = itemToDelete!!,
-            onDismiss = { itemToDelete = null },
-            onConfirm = { itemId -> removeItem(itemId) }
+            itemToDelete = itemToDelete,
+            onDismiss = { itemToDeleteId = null },
+            onConfirm = { itemId -> removeItem(itemId); itemToDeleteId = null }
         )
     }
 }

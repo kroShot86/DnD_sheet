@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,12 +48,12 @@ fun HistoryScreen(
     toBack: () -> Unit,
 ) {
 
-    var localAlignment by remember(character.id) { mutableStateOf(character.alignment) }
-    var localBackstory by remember(character.id) { mutableStateOf(character.backstory) }
-    var localIdeals by remember(character.id) { mutableStateOf(character.ideals) }
-    var localBonds by remember(character.id) { mutableStateOf(character.bonds) }
-    var localFlaws by remember(character.id) { mutableStateOf(character.flaws) }
-    var localNotes by remember(character.id) { mutableStateOf(character.notes) }
+    var localAlignment by rememberSaveable(character.id) { mutableStateOf(character.alignment) }
+    var localBackstory by rememberSaveable(character.id) { mutableStateOf(character.backstory) }
+    var localIdeals by rememberSaveable(character.id) { mutableStateOf(character.ideals) }
+    var localBonds by rememberSaveable(character.id) { mutableStateOf(character.bonds) }
+    var localFlaws by rememberSaveable(character.id) { mutableStateOf(character.flaws) }
+    var localNotes by rememberSaveable(character.id) { mutableStateOf(character.notes) }
 
 
     Box(

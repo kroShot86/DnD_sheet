@@ -123,7 +123,7 @@ fun CharacterScreen(
     var showHealDialog by rememberSaveable { mutableStateOf(false) }
     var showLongRestDialog by rememberSaveable { mutableStateOf(false) }
 
-    var attackToDelete by rememberSaveable { mutableStateOf<Attack?>(null) }
+    var attackToDelete by remember { mutableStateOf<Attack?>(null) }
 
     val cropLauncher = rememberLauncherForActivityResult(
         contract = CropImageContract()
@@ -540,7 +540,7 @@ fun CharacterScreen(
 
 
                     if (showNewAttackRow) {
-                        var newAttack by rememberSaveable { mutableStateOf(Attack()) }
+                        var newAttack by remember { mutableStateOf(Attack()) }
 
 
                         AttackRow(

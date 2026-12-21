@@ -18,6 +18,7 @@
         <!-- Твоя MainActivity -->
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.DnD_sheet.Starting"
             android:exported="true"
             android:label="@string/app_name"

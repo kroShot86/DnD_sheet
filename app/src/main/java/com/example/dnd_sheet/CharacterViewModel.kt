@@ -44,8 +44,8 @@ class CharacterViewModel @Inject constructor(
         saveCharacter(newCharacter)
     }
 
-    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String, sortBy: String): Flow<List<Item>> {
-        return repository.getFilteredInventoryFlow(characterId, filter, search, sortBy)
+    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String): Flow<List<Item>> {
+        return repository.getFilteredInventoryFlow(characterId, filter, search)
     }
 
     fun moveCharacter(fromIndex: Int, toIndex: Int) {
@@ -181,7 +181,7 @@ class CharacterViewModel @Inject constructor(
         viewModelScope.launch { repository.moveFeature(characterId, fromIndex, toIndex) }
     }
 
-    fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int, filter: Type) {
-        viewModelScope.launch { repository.moveInventoryItem(characterId, fromIndex, toIndex, filter) }
+    fun moveInventoryItem(characterId: Long, itemId: Long, direction: Int) {
+        viewModelScope.launch { repository.moveInventoryItem(characterId, itemId, direction) }
     }
 }

@@ -9,19 +9,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.Models.Type
 import com.example.dnd_sheet.Screens.*
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
-import com.example.dnd_sheet.Ktor.TestModeManager
 import kotlinx.coroutines.delay
 
 @Serializable data object MainScreenRoute : NavKey
@@ -37,11 +34,19 @@ fun AppNavigation(
     characterViewModel: CharacterViewModel,
     itemViewModel: ItemSearchViewModel,
     spellViewModel: SpellSearchViewModel,
-    testModeManager: TestModeManager,
     modifier: Modifier
 ) {
     val backStack = rememberNavBackStack(MainScreenRoute)
     val characters by characterViewModel.charactersState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val itemsOk = itemViewModel.refreshIfNeeded()
+            val spellsOk = spellViewModel.refreshIfNeeded()
+            if (itemsOk && spellsOk) break
+            delay(20_000)
+        }
+    }
 
     NavDisplay(
         backStack = backStack,
@@ -59,7 +64,6 @@ fun AppNavigation(
                     onCharacterClick = { id -> backStack.add(CharacterScreenRoute(id)) },
                     onRemoveCharacter = { id -> characterViewModel.removeCharacter(id) },
                     onMoveCharacter = { from, to -> characterViewModel.moveCharacter(from, to) },
-                    testModeManager = testModeManager
                 )
             }
 
@@ -70,7 +74,6 @@ fun AppNavigation(
                 if (character != null) {
                     CharacterScreen(
                         character = character!!,
-                        allCharacters = characters,
                         takeDamage = { characterViewModel.takeDamage(route.characterId, it) },
                         heal = { characterViewModel.heal(route.characterId, it) },
                         updateDeathSave = { isSuccess, delta -> characterViewModel.updateDeathSave(route.characterId, isSuccess, delta) },
@@ -92,8 +95,6 @@ fun AppNavigation(
                         toBack = { backStack.removeLastOrNull() },
                         modifier = modifier
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -104,7 +105,6 @@ fun AppNavigation(
                 if (character != null) {
                     var selectedFilter by rememberSaveable { mutableStateOf(Type.ALL) }
                     var searchQuery by rememberSaveable { mutableStateOf("") }
-                    var sortBy by rememberSaveable { mutableStateOf("name") }
                     var debouncedQuery by remember { mutableStateOf("") }
 
                     LaunchedEffect(searchQuery) {
@@ -113,7 +113,7 @@ fun AppNavigation(
                     }
 
                     val inventoryFlow = characterViewModel.getFilteredInventoryFlow(
-                        route.characterId, selectedFilter, debouncedQuery, sortBy
+                        route.characterId, selectedFilter, debouncedQuery
                     )
                     val inventory by inventoryFlow.collectAsState(initial = emptyList())
 
@@ -123,19 +123,15 @@ fun AppNavigation(
                         inventory = inventory,
                         selectedFilter = selectedFilter,
                         searchQuery = searchQuery,
-                        sortBy = sortBy,
                         onFilterChange = { selectedFilter = it },
                         onSearchChange = { searchQuery = it },
-                        onSortChange = { sortBy = it },
                         addItem = { item -> characterViewModel.addItem(route.characterId, item) },
                         updateItem = { item -> characterViewModel.updateItem(route.characterId, item) },
                         removeItem = { itemId -> characterViewModel.removeItem(itemId) },
                         changeCount = { itemId, delta -> characterViewModel.changeItemCount(route.characterId, itemId, delta) },
-                        onMoveItem = { from, to -> characterViewModel.moveInventoryItem(route.characterId, from, to, selectedFilter) },
+                        onMoveItem = { itemId, direction -> characterViewModel.moveInventoryItem(route.characterId, itemId, direction) },
                         toBack = { backStack.removeLastOrNull() }
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -153,8 +149,6 @@ fun AppNavigation(
                         onUpdateStat = { stat, value -> characterViewModel.updateStat(route.characterId, stat, value) },
                         toBack = { backStack.removeLastOrNull() }
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -173,8 +167,6 @@ fun AppNavigation(
                         onUpdateNotes = { notes -> characterViewModel.updateNotes(route.characterId, notes) },
                         toBack = { backStack.removeLastOrNull() },
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -189,8 +181,6 @@ fun AppNavigation(
                         character = character!!,
                         spellUiState = spellUiState,
                         onSpellQueryChange = { query -> spellViewModel.onQueryChange(query) },
-                        onSpellRefresh = { spellViewModel.refresh() },
-                        onSilentRefresh = { spellViewModel.silentRefresh() },
                         onAddSpell = { spell -> characterViewModel.addSpell(route.characterId, spell) },
                         onUpdateSpell = { spell -> characterViewModel.updateSpell(route.characterId, spell) },
                         onRemoveSpell = { spellId -> characterViewModel.removeSpell(spellId) },
@@ -201,8 +191,6 @@ fun AppNavigation(
                         reset = { characterViewModel.reset(route.characterId) },
                         toBack = { backStack.removeLastOrNull() }
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
 
@@ -220,8 +208,6 @@ fun AppNavigation(
                         onMoveFeature = { from, to -> characterViewModel.moveFeature(route.characterId, from, to) },
                         toBack = { backStack.removeLastOrNull() },
                     )
-                } else {
-                    CharacterNotFound(onBack = { backStack.removeLastOrNull() })
                 }
             }
         }

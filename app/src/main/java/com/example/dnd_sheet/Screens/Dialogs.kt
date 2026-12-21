@@ -376,18 +376,6 @@ fun ItemDialog(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var alreadyRefreshed by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        if (!alreadyRefreshed) {
-            alreadyRefreshed = true
-            itemSearchViewModel.silentRefresh()
-        }
-        while (true) {
-            delay(60_000)
-            itemSearchViewModel.silentRefresh()
-        }
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -428,14 +416,7 @@ fun ItemDialog(
                 if (newName.isNotBlank()) {
                     when (val state = uiState) {
                         is ItemUiState.Loading -> { }
-                        is ItemUiState.Error -> {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                                TextButton(onClick = { itemSearchViewModel.refresh() }) {
-                                    Text("Повторить", color = GoldText)
-                                }
-                            }
-                        }
+                        is ItemUiState.Error -> { }
                         is ItemUiState.Success -> {
                             if (state.items.isNotEmpty()) {
                                 LazyColumn(
@@ -479,23 +460,6 @@ fun ItemDialog(
                     }
                 }
 
-                val successState = uiState as? ItemUiState.Success
-                val isLoading = uiState is ItemUiState.Loading || successState?.isRefreshing == true
-
-                if (successState != null) {
-                    CacheStatusRow(
-                        lastUpdated = successState.lastUpdated,
-                        isStale = successState.isStale,
-                        errorMessage = successState.errorMessage,
-                        onRefresh = { itemSearchViewModel.refresh() }
-                    )
-                }
-                if (isLoading) {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        color = Color(0xFFFFD700)
-                    )
-                }
 
                 OutlinedTextField(
                     value = newWeight,
@@ -830,8 +794,6 @@ fun SpellDialog(
     spellToEdit: Spell? = null,
     uiState: SpellUiState,
     onQueryChange: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onSilentRefresh: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (Spell) -> Unit
 ) {
@@ -849,18 +811,6 @@ fun SpellDialog(
 
     var expanded by remember { mutableStateOf(false) }
 
-    var alreadyRefreshed by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        if (!alreadyRefreshed) {
-            alreadyRefreshed = true
-            onSilentRefresh()
-        }
-        while (true) {
-            delay(60_000)
-            onSilentRefresh()
-        }
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -902,14 +852,7 @@ fun SpellDialog(
                 if (name.isNotBlank()) {
                     when (val state = uiState) {
                         is SpellUiState.Loading -> { }
-                        is SpellUiState.Error -> {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Нет сети", color = Color.Red, fontSize = 12.sp)
-                                TextButton(onClick = { onRefresh() }) {
-                                    Text("Повторить", color = TextCyan)
-                                }
-                            }
-                        }
+                        is SpellUiState.Error -> { }
                         is SpellUiState.Success -> {
                             if (state.spells.isNotEmpty()) {
                                 LazyColumn(
@@ -956,17 +899,6 @@ fun SpellDialog(
                     }
                 }
 
-
-                val state = uiState as? SpellUiState.Success
-                CacheStatusRow(
-                    lastUpdated = state?.lastUpdated,
-                    isStale = state?.isStale ?: true,
-                    errorMessage = state?.errorMessage,
-                    onRefresh = { onRefresh() }
-                )
-                if (uiState is SpellUiState.Loading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
 
                 Box {
                     OutlinedButton(
@@ -1266,64 +1198,3 @@ fun FeatureDialog(
         }
     )
 }
-
-@Composable
-fun CacheStatusRow(
-    lastUpdated: Long?,
-    isStale: Boolean,
-    errorMessage: String?,
-    onRefresh: () -> Unit
-) {
-    var timeText by remember(lastUpdated) {
-        mutableStateOf(formatTimeAgo(lastUpdated))
-    }
-
-    LaunchedEffect(lastUpdated) {
-        while (true) {
-            delay(60_000)
-            timeText = formatTimeAgo(lastUpdated)
-        }
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            if (isStale || errorMessage != null) {
-                Text(
-                    "⚠ Свежих данных нет (показаны сохраненные)",
-                    color = Color(0xFFFFB74D),
-                    fontSize = 11.sp
-                )
-            }
-            Text("Последнее обновление: $timeText", color = Color.Gray, fontSize = 11.sp)
-            if (errorMessage != null) {
-                Text(
-                    "Ошибка: $errorMessage",
-                    color = Color(0xFFFF5252),
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        TextButton(onClick = onRefresh) {
-            Text("Обновить", color = Color(0xFFFFD700), fontSize = 11.sp)
-        }
-    }
-}
-
-
-fun formatTimeAgo(timestamp: Long?): String {
-    if (timestamp == null || timestamp == 0L) return "никогда"
-    val diff = System.currentTimeMillis() - timestamp
-    return when {
-        diff < 60_000 -> "только что"
-        diff < 3_600_000 -> "${diff / 60_000} мин назад"
-        diff < 86_400_000 -> "${diff / 3_600_000} ч назад"
-        else -> "${diff / 86_400_000} дн назад"
-    }
-}
-
-

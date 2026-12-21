@@ -45,8 +45,6 @@ fun MagikScreen(
     character: CharacterAttributes,
     spellUiState: SpellUiState,
     onSpellQueryChange: (String) -> Unit,
-    onSpellRefresh: () -> Unit,
-    onSilentRefresh: () -> Unit,
     onAddSpell: (Spell) -> Unit,
     onUpdateSpell: (Spell) -> Unit,
     onRemoveSpell: (Long) -> Unit,
@@ -231,8 +229,6 @@ fun MagikScreen(
             spellToEdit = null,
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
-            onRefresh = onSpellRefresh,
-            onSilentRefresh = onSilentRefresh,
             onDismiss = { showAddDialog = false },
             onSave = { onAddSpell(it) }
         )
@@ -243,8 +239,6 @@ fun MagikScreen(
             spellToEdit = spellToEdit,
             uiState = spellUiState,
             onQueryChange = onSpellQueryChange,
-            onRefresh = onSpellRefresh,
-            onSilentRefresh = onSilentRefresh,
             onDismiss = { spellToEditId = null },
             onSave = { onUpdateSpell(it); spellToEditId = null }
         )
@@ -489,8 +483,6 @@ fun PreviewMagikScreen() {
             character = CharacterAttributes(nickname = "Арагорн"),
             spellUiState = SpellUiState.Idle,
             onSpellQueryChange = {},
-            onSpellRefresh = {},
-            onSilentRefresh = {},
             onAddSpell = {},
             onUpdateSpell = {},
             onRemoveSpell = {},

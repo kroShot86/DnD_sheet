@@ -47,15 +47,12 @@ interface CharacterDetailDao {
     WHERE characterId = :charId 
       AND (:type IS NULL OR itemType = :type)
       AND (name LIKE '%' || :search || '%')
-    ORDER BY 
-      CASE WHEN :sortBy = 'name' THEN name END ASC,
-      CASE WHEN :sortBy = 'weight' THEN weight END DESC
+    ORDER BY sortOrder ASC, name ASC
 """)
     fun getFilteredInventoryFlow(
         charId: Long,
         type: Type?,
-        search: String,
-        sortBy: String
+        search: String
     ): Flow<List<InventoryEntity>>
 
     @Transaction

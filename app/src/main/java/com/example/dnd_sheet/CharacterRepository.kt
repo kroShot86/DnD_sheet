@@ -32,11 +32,12 @@ class CharacterRepository @Inject constructor(
         }
     }
 
-    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String, sortBy: String): Flow<List<Item>> {
+    fun getFilteredInventoryFlow(characterId: Long, filter: Type?, search: String): Flow<List<Item>> {
         val dbFilter = if (filter == Type.ALL) null else filter
-        return detailDao.getFilteredInventoryFlow(characterId, dbFilter, search, sortBy)
+        return detailDao.getFilteredInventoryFlow(characterId, dbFilter, search)
             .map { list -> list.map { it.toDomain() } }
     }
+
 
     fun getFullCharacterFlow(id: Long, filterType: Type? = null): Flow<CharacterAttributes?> {
         return characterDao.getCharacterFlow(id).flatMapLatest { charEntity ->
@@ -144,27 +145,16 @@ class CharacterRepository @Inject constructor(
         detailDao.insertItem(item.toEntity(characterId, sortOrder))
     }
 
-    suspend fun moveInventoryItem(characterId: Long, fromIndex: Int, toIndex: Int, filter: Type) {
-        if (fromIndex == toIndex) return
-
-        val dbFilter = if (filter == Type.ALL) null else filter
-        val filteredList = detailDao.getInventoryList(characterId, dbFilter)
-
-        if (fromIndex !in filteredList.indices || toIndex !in filteredList.indices) return
-
-        val movedItem = filteredList[fromIndex]
-        val targetItem = filteredList[toIndex]
-
-
+    suspend fun moveInventoryItem(characterId: Long, itemId: Long, direction: Int) {
         val fullList = detailDao.getInventoryList(characterId, null).toMutableList()
+        val currentIndex = fullList.indexOfFirst { it.id == itemId }
+        if (currentIndex == -1) return
 
-        val fromFullIndex = fullList.indexOfFirst { it.id == movedItem.id }
-        val toFullIndex = fullList.indexOfFirst { it.id == targetItem.id }
+        val targetIndex = currentIndex + direction
+        if (targetIndex !in fullList.indices) return
 
-        if (fromFullIndex == -1 || toFullIndex == -1) return
-
-        val itemToMove = fullList.removeAt(fromFullIndex)
-        fullList.add(toFullIndex, itemToMove)
+        val item = fullList.removeAt(currentIndex)
+        fullList.add(targetIndex, item)
 
         detailDao.updateInventoryOrder(
             fullList.mapIndexed { index, entity -> entity.copy(sortOrder = index) }

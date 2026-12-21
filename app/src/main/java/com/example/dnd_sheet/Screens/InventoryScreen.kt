@@ -1,5 +1,6 @@
 package com.example.dnd_sheet.Screens
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,15 +39,13 @@ fun InventoryScreen(
     inventory: List<Item>,
     selectedFilter: Type,
     searchQuery: String,
-    sortBy: String,
     onFilterChange: (Type) -> Unit,
     onSearchChange: (String) -> Unit,
-    onSortChange: (String) -> Unit,
     addItem: (Item) -> Unit,
     updateItem: (Item) -> Unit,
     removeItem: (Long) -> Unit,
     changeCount: (Long, Int) -> Unit,
-    onMoveItem: (Int, Int) -> Unit,
+    onMoveItem: (Long, Int) -> Unit,
     toBack: () -> Unit,
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -55,6 +54,10 @@ fun InventoryScreen(
 
     val itemToEdit = itemToEditId?.let { id -> inventory.find { it.id == id } }
     val itemToDelete = itemToDeleteId?.let { id -> inventory.find { it.id == id } }
+
+    val canReorder = searchQuery.isBlank()
+
+    val context = LocalContext.current
 
     Box(modifier = Modifier.clearFocusOnTap()) {
         Image(
@@ -103,7 +106,7 @@ fun InventoryScreen(
                 value = searchQuery,
                 onValueChange = onSearchChange,
                 label = { Text("Поиск по названию") },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
@@ -112,23 +115,6 @@ fun InventoryScreen(
                 )
             )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onSortChange("name") },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (sortBy == "name") GoldText else Color.Gray
-                    )
-                ) { Text("По имени", color = Color.Black) }
-
-                Button(
-                    onClick = { onSortChange("weight") },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (sortBy == "weight") GoldText else Color.Gray
-                    )
-                ) { Text("По весу", color = Color.Black) }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
             Button(
                 onClick = { showAddDialog = true },
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(vertical = 8.dp),
@@ -142,10 +128,9 @@ fun InventoryScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                itemsIndexed(inventory, key = { _, item -> item.id }) { _, item ->
-                    val indexInFiltered = inventory.indexOfFirst { it.id == item.id }
-                    val canUp = indexInFiltered > 0
-                    val canDown = indexInFiltered in 0 until inventory.lastIndex
+                itemsIndexed(inventory, key = { _, item -> item.id }) { index, item ->
+                    val canUp = canReorder && index > 0
+                    val canDown = canReorder && index < inventory.lastIndex
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -157,28 +142,29 @@ fun InventoryScreen(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            /*
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                IconButton(
-                                    onClick = { if (canUp) onMoveItem(indexInFiltered, indexInFiltered - 1) },
-                                    enabled = canUp,
-                                    modifier = Modifier.size(28.dp)
+                            if (canReorder) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text("▲", fontSize = 16.sp, color = if (canUp) GoldText else Color.DarkGray)
+                                    IconButton(
+                                        onClick = { if (canUp) onMoveItem(item.id, -1) },
+                                        enabled = canUp,
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Text("▲", fontSize = 16.sp, color = if (canUp) GoldText else Color.DarkGray)
+                                    }
+                                    IconButton(
+                                        onClick = { if (canDown) onMoveItem(item.id, 1) },
+                                        enabled = canDown,
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Text("▼", fontSize = 16.sp, color = if (canDown) GoldText else Color.DarkGray)
+                                    }
                                 }
-                                IconButton(
-                                    onClick = { if (canDown) onMoveItem(indexInFiltered, indexInFiltered + 1) },
-                                    enabled = canDown,
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Text("▼", fontSize = 16.sp, color = if (canDown) GoldText else Color.DarkGray)
-                                }
-                            } */
 
-                            Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
 
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(item.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = GoldText, maxLines = 1, modifier = Modifier.horizontalScroll(rememberScrollState()))
@@ -242,7 +228,11 @@ fun InventoryScreen(
         DeleteItemDialog(
             itemToDelete = itemToDelete,
             onDismiss = { itemToDeleteId = null },
-            onConfirm = { itemId -> removeItem(itemId); itemToDeleteId = null }
+            onConfirm = { itemId ->
+                removeItem(itemId)
+                itemToDeleteId = null
+                Toast.makeText(context, "Предмет удалён", Toast.LENGTH_SHORT).show()
+            }
         )
     }
 }

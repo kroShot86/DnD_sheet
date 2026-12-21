@@ -8,17 +8,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
-import com.example.dnd_sheet.Ktor.TestModeManager
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,8 +49,6 @@ fun MainScreen(
     onAddCharacter: () -> Unit,
     onRemoveCharacter: (Long) -> Unit,
     onMoveCharacter: (Int, Int) -> Unit,
-    testModeManager: TestModeManager? = null
-
 ) {
 
     var characterToDelete by rememberSaveable { mutableStateOf<CharacterAttributes?>(null) }
@@ -115,12 +110,6 @@ fun MainScreen(
                     fontSize = 16.sp
                 )
             }
-
-            if (testModeManager != null) {
-                TestModePanel(testModeManager)
-            }
-
-            AppSummary(characters = characters, modifier = Modifier.padding(bottom = 16.dp))
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -346,64 +335,6 @@ fun CharacterCard(
     }
 }
 
-@Composable
-fun TestModePanel(testModeManager: TestModeManager) {
-    val isTestMode by testModeManager.isTestMode.collectAsState()
-    val scenario by testModeManager.scenario.collectAsState()
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.6f)),
-        border = BorderStroke(1.dp, Color.Gray)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Тестовый режим",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                Switch(
-                    checked = isTestMode,
-                    onCheckedChange = { testModeManager.setTestMode(it) }
-                )
-            }
-            if (isTestMode) {
-                Spacer(modifier = Modifier.height(8.dp))
-                listOf(
-                    "NONE" to "Без сценария",
-                    "SLOW" to "Медленный ответ",
-                    "SERVER_ERROR" to "Ошибка 500",
-                    "NO_NETWORK" to "Нет сети"
-                ).forEach { (key, label) ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        RadioButton(
-                            selected = scenario == key,
-                            onClick = { testModeManager.setScenario(key) }
-                        )
-                        Text(
-                            text = label,
-                            color = Color.LightGray,
-                            fontSize = 14.sp,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Preview(showBackground = true, name = "Главный экран")
 @Composable

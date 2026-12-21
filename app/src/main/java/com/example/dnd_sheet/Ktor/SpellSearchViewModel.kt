@@ -40,8 +40,6 @@ class SpellSearchViewModel @Inject constructor(
     val uiState: StateFlow<SpellUiState> = _uiState.asStateFlow()
 
     init {
-        //refresh()
-
         viewModelScope.launch {
             _searchQuery
                 .debounce(300L)
@@ -65,42 +63,6 @@ class SpellSearchViewModel @Inject constructor(
         _searchQuery.value = query
     }
 
-    fun refresh() {
-        viewModelScope.launch {
-            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
-            _uiState.value = SpellUiState.Loading
-            val result = cacheRepository.refreshSpells()
-            val query = _searchQuery.value
-
-            val cached = cacheRepository.searchSpells(query)
-
-            if (result.isFailure) {
-                _uiState.value = SpellUiState.Success(
-                    spells = cached.data,
-                    lastUpdated = cached.lastUpdated,
-                    isStale = true,
-                    errorMessage = result.exceptionOrNull()?.message
-                )
-                return@launch
-            }
-
-            if (query.isBlank()) {
-                _uiState.value = SpellUiState.Success(
-                    spells = emptyList(),
-                    lastUpdated = cached.lastUpdated,
-                    isStale = result.isFailure,
-                    errorMessage = result.exceptionOrNull()?.message
-                )
-            } else {
-                _uiState.value = SpellUiState.Success(
-                    spells = cached.data,
-                    lastUpdated = cached.lastUpdated,
-                    isStale = result.isFailure,
-                    errorMessage = result.exceptionOrNull()?.message
-                )
-            }
-        }
-    }
 
     private fun triggerSearch(query: String, refreshError: String? = null) {
         searchJob?.cancel()
@@ -117,20 +79,19 @@ class SpellSearchViewModel @Inject constructor(
         }
     }
 
-    fun silentRefresh() {
-        viewModelScope.launch {
-            println("SERVER_REQUEST: silentRefresh started at ${System.currentTimeMillis()}")
-            val result = cacheRepository.refreshSpells()
-            val query = _searchQuery.value
-            val cached = cacheRepository.searchSpells(query)
-
+    suspend fun refreshIfNeeded(): Boolean {
+        val result = cacheRepository.refreshSpells()
+        if (result.isSuccess) {
+            val cached = cacheRepository.searchSpells(_searchQuery.value)
             _uiState.value = SpellUiState.Success(
                 spells = cached.data,
                 lastUpdated = cached.lastUpdated,
-                isStale = result.isFailure,
-                errorMessage = result.exceptionOrNull()?.message
+                isStale = false,
+                errorMessage = null
             )
+            return true
         }
+        return false
     }
 
 }

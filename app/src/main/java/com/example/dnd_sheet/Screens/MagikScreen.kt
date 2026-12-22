@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,10 +37,9 @@ import com.example.dnd_sheet.Models.CharacterAttributes
 import com.example.dnd_sheet.Models.Spell
 import com.example.dnd_sheet.Models.SpellLevel
 import com.example.dnd_sheet.Models.SpellSlots
+import com.example.dnd_sheet.Models.StatType
 import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import com.example.dnd_sheet.R
-import androidx.compose.ui.text.style.TextOverflow
-import com.example.dnd_sheet.Models.StatType
 
 @Composable
 fun MagikScreen(
@@ -91,279 +90,272 @@ fun MagikScreen(
                 )
         )
 
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 50.dp)
-
+                .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 50.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = toBack,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.5.dp, TextCyan.copy(alpha = 0.7f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = TextCyan,
-                        containerColor = Color.Black.copy(alpha = 0.3f)
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-
-
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "✨ Магия",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextCyan,
-                        style = TextStyle(shadow = Shadow(Color(0xFF00E5FF), Offset(0f, 0f), 12f))
-                    )
-                    Text(
-                        text = "Уровень заклинателя: ${character.level}",
-                        fontSize = 12.sp,
-                        color = Color.LightGray
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xCC0A192F)),
-                border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.35f))
-            ) {
+            item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Top
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    var abilityExpanded by remember { mutableStateOf(false) }
-
-                    fun abilityName(stat: StatType): String = when (stat) {
-                        StatType.STR -> "Сил"
-                        StatType.DEX -> "Лов"
-                        StatType.CON -> "Тел"
-                        StatType.INT -> "Инт"
-                        StatType.WIS -> "Мдр"
-                        StatType.CHA -> "Хар"
+                    OutlinedButton(
+                        onClick = toBack,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.5.dp, TextCyan.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = TextCyan,
+                            containerColor = Color.Black.copy(alpha = 0.3f)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
 
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "✨ Магия",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextCyan,
+                            style = TextStyle(shadow = Shadow(Color(0xFF00E5FF), Offset(0f, 0f), 12f))
+                        )
+                        Text(
+                            text = "Уровень заклинателя: ${character.level}",
+                            fontSize = 12.sp,
+                            color = Color.LightGray
+                        )
+                    }
+                }
+            }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xCC0A192F)),
+                    border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Box {
-                            OutlinedButton(
-                                onClick = { abilityExpanded = true },
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.5f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = TextCyan,
-                                    containerColor = Color.Black.copy(alpha = 0.3f)
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                modifier = Modifier.fillMaxWidth().height(44.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                        var abilityExpanded by remember { mutableStateOf(false) }
+
+                        fun abilityName(stat: StatType): String = when (stat) {
+                            StatType.STR -> "Сил"
+                            StatType.DEX -> "Лов"
+                            StatType.CON -> "Тел"
+                            StatType.INT -> "Инт"
+                            StatType.WIS -> "Мдр"
+                            StatType.CHA -> "Хар"
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box {
+                                OutlinedButton(
+                                    onClick = { abilityExpanded = true },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.5f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = TextCyan,
+                                        containerColor = Color.Black.copy(alpha = 0.3f)
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                    modifier = Modifier.fillMaxWidth().height(44.dp)
                                 ) {
-                                    Text(
-                                        text = abilityName(character.spellcastingAbility),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TextCyan
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("▼", fontSize = 10.sp, color = TextCyan.copy(alpha = 0.7f))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = abilityName(character.spellcastingAbility),
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TextCyan
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("▼", fontSize = 10.sp, color = TextCyan.copy(alpha = 0.7f))
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = abilityExpanded,
+                                    onDismissRequest = { abilityExpanded = false },
+                                    modifier = Modifier.background(Color(0xFF101820))
+                                ) {
+                                    StatType.entries.forEach { stat ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = abilityName(stat),
+                                                    color = if (character.spellcastingAbility == stat) TextCyan else Color.White
+                                                )
+                                            },
+                                            onClick = {
+                                                onUpdateSpellcastingAbility(stat)
+                                                abilityExpanded = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "БАЗОВАЯ\nХАРАКТЕРИСТИКА",
+                                fontSize = 9.sp,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 11.sp
+                            )
+                        }
 
-                            DropdownMenu(
-                                expanded = abilityExpanded,
-                                onDismissRequest = { abilityExpanded = false },
-                                modifier = Modifier.background(Color(0xFF101820))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.Black.copy(alpha = 0.3f))
+                                    .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                StatType.entries.forEach { stat ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = abilityName(stat),
-                                                color = if (character.spellcastingAbility == stat) TextCyan else Color.White
-                                            )
-                                        },
-                                        onClick = {
-                                            onUpdateSpellcastingAbility(stat)
-                                            abilityExpanded = false
-                                        }
-                                    )
-                                }
+                                Text(
+                                    text = "${character.spellSaveDC}",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = GoldAccent
+                                )
                             }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "БАЗОВАЯ\nХАРАКТЕРИСТИКА",
-                            fontSize = 9.sp,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 11.sp
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Black.copy(alpha = 0.3f))
-                                .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${character.spellSaveDC}",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = GoldAccent
+                                text = "СЛОЖНОСТЬ СПАСЕНИЯ",
+                                fontSize = 9.sp,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 11.sp
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "СЛОЖНОСТЬ СПАСЕНИЯ",
-                            fontSize = 9.sp,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 11.sp
-                        )
-                    }
 
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Black.copy(alpha = 0.3f))
-                                .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.Black.copy(alpha = 0.3f))
+                                    .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (character.spellAttackBonus >= 0) "+${character.spellAttackBonus}" else "${character.spellAttackBonus}",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = GoldAccent
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (character.spellAttackBonus >= 0) "+${character.spellAttackBonus}" else "${character.spellAttackBonus}",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = GoldAccent
+                                text = "БОНУС АТАКИ\nЗАКЛИНАНИЕМ",
+                                fontSize = 9.sp,
+                                color = Color.Gray,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 11.sp
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "БОНУС АТАКИ\nЗАКЛИНАНИЕМ",
-                            fontSize = 9.sp,
-                            color = Color.Gray,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 11.sp
-                        )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-
-            Text("🔮 Ячейки", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCyan)
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().height(90.dp)
-            ) {
-                items(SpellLevel.entries.filter { it != SpellLevel.CANTRIP }) { level ->
-                    val slots = character.spellSlots[level] ?: SpellSlots(max = 0, used = 0)
-                    SpellSlotCard(
-                        level = level,
-                        slots = slots,
-                        onEdit = { slotToEdit = level },
-                        onUse = { onUseSlot(level) },
-                        onRestore = { onRestoreSlot(level) }
-                    )
-                }
+            item {
+                Text("🔮 Ячейки", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCyan)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("📖 Заклинания", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextCyan)
-                Button(
-                    onClick = { showAddDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = TextCyan.copy(alpha = 0.2f), contentColor = TextCyan),
-                    border = BorderStroke(1.dp, TextCyan),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
+            item {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(90.dp)
                 ) {
-                    Text("➕ Добавить", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    items(SpellLevel.entries.filter { it != SpellLevel.CANTRIP }) { level ->
+                        val slots = character.spellSlots[level] ?: SpellSlots(max = 0, used = 0)
+                        SpellSlotCard(
+                            level = level,
+                            slots = slots,
+                            onEdit = { slotToEdit = level },
+                            onUse = { onUseSlot(level) },
+                            onRestore = { onRestoreSlot(level) }
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                SpellLevel.entries.forEach { level ->
-                    val spells = spellsByLevel[level].orEmpty()
-                    if (spells.isNotEmpty() || level == SpellLevel.CANTRIP) {
-                        item(key = level.name) {
-                            Text(
-                                text = level.displayName,
-                                color = GoldAccent,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-                        items(spells, key = { it.id }) { spell ->
-                            SpellCard(
-                                spell = spell,
-                                onTogglePrepared = { onTogglePrepared(spell.id) },
-                                onEdit = { spellToEditId = spell.id },
-                                onDelete = { spellToDeleteId = spell.id }
-                            )
-                        }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("📖 Заклинания", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextCyan)
+                    Button(
+                        onClick = { showAddDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = TextCyan.copy(alpha = 0.2f), contentColor = TextCyan),
+                        border = BorderStroke(1.dp, TextCyan),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        Text("➕ Добавить", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                if (character.spells.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(100.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Заклинаний пока нет...", color = Color.Gray, fontSize = 14.sp)
-                        }
+            }
+
+            SpellLevel.entries.forEach { level ->
+                val spells = spellsByLevel[level].orEmpty()
+                if (spells.isNotEmpty() || level == SpellLevel.CANTRIP) {
+                    item(key = level.name) {
+                        Text(
+                            text = level.displayName,
+                            color = GoldAccent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+                    items(spells, key = { it.id }) { spell ->
+                        SpellCard(
+                            spell = spell,
+                            onTogglePrepared = { onTogglePrepared(spell.id) },
+                            onEdit = { spellToEditId = spell.id },
+                            onDelete = { spellToDeleteId = spell.id }
+                        )
+                    }
+                }
+            }
+
+            if (character.spells.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(100.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Заклинаний пока нет...", color = Color.Gray, fontSize = 14.sp)
                     }
                 }
             }
@@ -627,7 +619,6 @@ fun SpellStat(
         }
     }
 }
-
 
 @Preview(showBackground = true, name = "Магия")
 @Composable

@@ -136,6 +136,11 @@ fun AppNavigation(
                         removeItem = { itemId -> characterViewModel.removeItem(itemId) },
                         changeCount = { itemId, delta -> characterViewModel.changeItemCount(route.characterId, itemId, delta) },
                         onMoveItem = { itemId, direction -> characterViewModel.moveInventoryItem(route.characterId, itemId, direction) },
+                        updateCopper = { value -> characterViewModel.updateCopper(route.characterId, value) },
+                        updateSilver = { value -> characterViewModel.updateSilver(route.characterId, value) },
+                        updateElectrum = { value -> characterViewModel.updateElectrum(route.characterId, value) },
+                        updateGold = { value -> characterViewModel.updateGold(route.characterId, value) },
+                        updatePlatinum = { value -> characterViewModel.updatePlatinum(route.characterId, value) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }

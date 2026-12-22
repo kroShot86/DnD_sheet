@@ -38,6 +38,7 @@ import com.example.dnd_sheet.Models.SpellLevel
 import com.example.dnd_sheet.Models.Weapon
 import com.example.dnd_sheet.TextCyan
 import com.example.dnd_sheet.clearFocusOnTap
+import com.example.dnd_sheet.formatWeight
 import java.util.UUID
 
 
@@ -780,6 +781,92 @@ fun DeleteItemDialog(
         }
     )
 }
+
+@Composable
+fun ItemViewDialog(
+    item: Item,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xE6151010),
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                text = item.name,
+                color = GoldText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) {
+                InfoRow("Тип", when (item.itemType) {
+                    Type.WEAPONS -> "Оружие"
+                    Type.ARMORS -> "Броня"
+                    Type.CONSUMABLES -> "Расходники"
+                    Type.MAGIC_ITEMS -> "Магические предметы"
+                    Type.OTHER -> "Другое"
+                    else -> "Неизвестно"
+                })
+                InfoRow("Вес", "${formatWeight(item.weight)} фнт")
+                InfoRow("Количество", "${item.count}")
+                InfoRow("Общий вес", "${formatWeight(item.totalWeight)} фнт")
+
+                when (item) {
+                    is Weapon -> {
+                        InfoRow("Урон", item.damage.ifEmpty { "—" })
+                        InfoRow("Тип урона", item.damageType.ifEmpty { "—" })
+                    }
+                    is Armor -> {
+                        InfoRow("Класс брони (КД)", "${item.armorClass}")
+                        InfoRow("Тип брони", item.armorType.ifEmpty { "—" })
+                    }
+                    is Consumable -> {
+                        InfoRow("Эффект", item.effect.ifEmpty { "—" })
+                    }
+                    is SimpleItem -> {
+                        if (item.description.isNotEmpty()) {
+                            InfoRow("Описание", item.description)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = GoldText, contentColor = Color.Black)
+            ) {
+                Text("Закрыть", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            color = Color.Gray,
+            fontSize = 11.sp
+        )
+        Text(
+            text = value,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+
+
+
 
 @Composable
 fun SpellDialog(

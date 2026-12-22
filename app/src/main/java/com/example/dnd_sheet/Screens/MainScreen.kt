@@ -329,7 +329,7 @@ fun CharacterCard(
             IconButton(
                 onClick = onRemove,
             ) {
-                Text(text = "❌", fontSize = 20.sp)
+                Text(text = "❌", fontSize = 20.sp, modifier = Modifier.padding(end = 5.dp))
             }
         }
     }

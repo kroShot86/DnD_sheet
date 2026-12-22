@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -20,9 +19,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,9 +51,7 @@ fun FeaturesScreen(
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var featureToEdit by rememberSaveable { mutableStateOf<Feature?>(null) }
     var featureToDelete by rememberSaveable { mutableStateOf<Feature?>(null) }
-
     var localProficiencies by rememberSaveable(character.id) { mutableStateOf(character.proficiencies) }
-
 
     Box(
         modifier = Modifier
@@ -81,137 +79,146 @@ fun FeaturesScreen(
                 )
         )
 
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 20.dp)
+                .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 50.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = toBack,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.5.dp, IceBlue.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = IceBlue,
-                        containerColor = Color.Black.copy(alpha = 0.4f)
-                    ),
-                    modifier = Modifier.height(36.dp)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
+                    OutlinedButton(
+                        onClick = toBack,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.5.dp, IceBlue.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = IceBlue,
+                            containerColor = Color.Black.copy(alpha = 0.4f)
+                        ),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
 
-                Text(
-                    text = "\uD83C\uDF00 Умения",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MoonWhite,
-                    style = TextStyle(shadow = androidx.compose.ui.graphics.Shadow(color = IceBlue, blurRadius = 12f))
-                )
+                    Text(
+                        text = "\uD83C\uDF00 Умения",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MoonWhite,
+                        style = TextStyle(
+                            shadow = androidx.compose.ui.graphics.Shadow(
+                                color = IceBlue,
+                                blurRadius = 12f
+                            )
+                        )
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = DarkGlassMoon),
+                    border = BorderStroke(1.dp, IceBlue.copy(alpha = 0.2f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "🛡️ ВЛАДЕНИЯ И ЯЗЫКИ",
+                            color = IceBlue,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkGlassMoon),
-                border = BorderStroke(1.dp, IceBlue.copy(alpha = 0.2f))
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 80.dp)
+                                .background(
+                                    Color.Black.copy(alpha = 0.4f),
+                                    RoundedCornerShape(8.dp)
+                                )
+                                .padding(8.dp)
+                        ) {
+                            BasicTextField(
+                                value = localProficiencies,
+                                onValueChange = { newValue ->
+                                    localProficiencies = newValue
+                                    onUpdateProficiencies(newValue)
+                                },
+                                textStyle = TextStyle(
+                                    color = MoonWhite,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp
+                                ),
+                                cursorBrush = SolidColor(IceBlue),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "🛡️ ВЛАДЕНИЯ И ЯЗЫКИ",
+                        text = "⚔️ УМЕНИЯ И ОСОБЕННОСТИ",
                         color = IceBlue,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 80.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                            .padding(8.dp)
+                    Button(
+                        onClick = { showAddDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = IceBlue.copy(alpha = 0.2f),
+                            contentColor = IceBlue
+                        ),
+                        border = BorderStroke(1.dp, IceBlue),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(32.dp)
                     ) {
-                        if (character.proficiencies.isEmpty()) {
-                            Text(
-                                text = "",
-                                color = Color.Gray.copy(alpha = 0.5f),
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
-                        }
-                        BasicTextField(
-                            value = localProficiencies,
-                            onValueChange = { newValue ->
-                                localProficiencies = newValue
-                                onUpdateProficiencies(newValue)
-                            },
-                            textStyle = TextStyle(color = MoonWhite, fontSize = 13.sp, lineHeight = 18.sp),
-                            cursorBrush = SolidColor(IceBlue),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Text("➕ Добавить", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "⚔️ УМЕНИЯ И ОСОБЕННОСТИ",
-                    color = IceBlue,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+            itemsIndexed(character.features, key = { _, f -> f.id }) { index, feature ->
+                FeatureCard(
+                    feature = feature,
+                    onEdit = { featureToEdit = feature },
+                    onDelete = { featureToDelete = feature },
+                    onMoveUp = { if (index > 0) onMoveFeature(index, index - 1) },
+                    onMoveDown = {
+                        if (index < character.features.size - 1) onMoveFeature(
+                            index,
+                            index + 1
+                        )
+                    },
+                    canMoveUp = index > 0,
+                    canMoveDown = index < character.features.size - 1
                 )
-
-                Button(
-                    onClick = { showAddDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = IceBlue.copy(alpha = 0.2f), contentColor = IceBlue),
-                    border = BorderStroke(1.dp, IceBlue),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
-                ) {
-                    Text("➕ Добавить", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                itemsIndexed(character.features, key = { _, f -> f.id }) { index, feature ->
-                    FeatureCard(
-                        feature = feature,
-                        onEdit = { featureToEdit = feature },
-                        onDelete = { featureToDelete = feature },
-                        onMoveUp = { if (index > 0) onMoveFeature(index, index - 1) },
-                        onMoveDown = { if (index < character.features.size - 1) onMoveFeature(index, index + 1) },
-                        canMoveUp = index > 0,
-                        canMoveDown = index < character.features.size - 1
-                    )
-                }
-                if (character.features.isEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(100.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Умений пока нет...", color = Color.Gray, fontSize = 14.sp)
-                        }
+            if (character.features.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(100.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Умений пока нет...", color = Color.Gray, fontSize = 14.sp)
                     }
                 }
             }
@@ -275,6 +282,27 @@ fun FeatureCard(
             modifier = Modifier.fillMaxWidth().padding(8.dp).height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(end = 5.dp)
+            ) {
+                IconButton(
+                    onClick = onMoveUp,
+                    enabled = canMoveUp,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Text("▲", fontSize = 16.sp, color = if (canMoveUp) IceBlue else Color.DarkGray)
+                }
+                IconButton(
+                    onClick = onMoveDown,
+                    enabled = canMoveDown,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Text("▼", fontSize = 16.sp, color = if (canMoveDown) IceBlue else Color.DarkGray)
+                }
+            }
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = feature.name,
@@ -290,7 +318,7 @@ fun FeatureCard(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis
                     )
 
                     if (feature.description.length > 120) {
@@ -304,7 +332,7 @@ fun FeatureCard(
                                 .fillMaxWidth()
                                 .clickable { isExpanded = !isExpanded }
                                 .padding(vertical = 2.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -325,7 +353,6 @@ fun FeatureCard(
         }
     }
 }
-
 
 @Preview(showBackground = true, name = "Умения")
 @Composable
@@ -355,7 +382,7 @@ fun PreviewFeaturesScreen() {
             onAddFeature = {},
             onUpdateFeature = {},
             onRemoveFeature = {},
-            onMoveFeature = {_, _ ->},
+            onMoveFeature = { _, _ -> },
             toBack = {}
         )
     }

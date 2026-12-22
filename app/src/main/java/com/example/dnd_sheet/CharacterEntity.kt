@@ -45,6 +45,12 @@ data class CharacterEntity(
     val initiative: Int,
     val speed: Int,
     val inspiration: Boolean,
-    val spellcastingAbility: StatType
+    val spellcastingAbility: StatType,
+
+    val copper: Int,
+    val silver: Int,
+    val electrum: Int,
+    val gold: Int,
+    val platinum: Int,
 
 )

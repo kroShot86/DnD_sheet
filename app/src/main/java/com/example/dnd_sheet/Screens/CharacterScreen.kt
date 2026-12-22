@@ -565,7 +565,7 @@ fun CharacterScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 decorationBox = { inner ->
                                     if (initiativeText.isEmpty()) {
-                                        Text("0", color = NeonBlue.copy(alpha = 0.5f), fontSize = 20.sp)
+                                        Text("0", color = NeonBlue, fontSize = 20.sp)
                                     }
                                     inner()
                                 }

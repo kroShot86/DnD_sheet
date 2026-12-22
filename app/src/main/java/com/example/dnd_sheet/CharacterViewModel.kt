@@ -218,4 +218,15 @@ class CharacterViewModel @Inject constructor(
         viewModelScope.launch { repository.moveAttack(characterId, attackId, direction) }
     }
 
+    fun updateCopper(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(copper = value.coerceAtLeast(0))) }
+    fun updateSilver(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(silver = value.coerceAtLeast(0))) }
+    fun updateElectrum(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(electrum = value.coerceAtLeast(0))) }
+    fun updateGold(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(gold = value.coerceAtLeast(0))) }
+    fun updatePlatinum(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(platinum = value.coerceAtLeast(0))) }
+
 }

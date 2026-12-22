@@ -85,7 +85,13 @@ data class CharacterAttributes(
     val features: List<Feature> = emptyList(),
     val proficiencies: String = "",
 
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+
+    val copper: Int = 0,
+    val silver: Int = 0,
+    val electrum: Int = 0,
+    val gold: Int = 0,
+    val platinum: Int = 0,
 
 ){
 

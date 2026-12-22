@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -269,30 +271,54 @@ fun BookTextField(
     placeholder: String,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
-            .padding(8.dp)
-    ) {
-        if (value.isEmpty()) {
-            Text(
-                text = placeholder,
-                color = WarmText.copy(alpha = 0.3f),
-                fontSize = 14.sp
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                .padding(8.dp)
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = WarmText.copy(alpha = 0.3f),
+                    fontSize = 14.sp
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = TextStyle(
+                    color = WarmText,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                ),
+                cursorBrush = SolidColor(GoldInk),
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = if (isExpanded) Int.MAX_VALUE else 4,
+                decorationBox = { innerTextField ->
+                    Box {
+                        innerTextField()
+                    }
+                }
             )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            textStyle = TextStyle(
-                color = WarmText,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
-            ),
-            cursorBrush = SolidColor(GoldInk),
-            modifier = Modifier.fillMaxSize()
-        )
+
+        if (value.length > 120) {
+            Text(
+                text = if (isExpanded) "Скрыть ▲" else "Читать далее ▼",
+                color = GoldInk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded }
+                    .padding(vertical = 4.dp),
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 

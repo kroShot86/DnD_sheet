@@ -319,7 +319,8 @@ fun CharacterEntity.toDomain() = CharacterAttributes(
     backstory = backstory, ideals = ideals, bonds = bonds, flaws = flaws, notes = notes,
     proficiencies = proficiencies,
     proficientSaves = proficientSaves, saveExtraBonuses = saveExtraBonuses,
-    sortOrder = sortOrder
+    sortOrder = sortOrder, copper = copper, silver = silver, electrum = electrum, gold = gold,
+    platinum = platinum,
 )
 
 fun CharacterAttributes.toEntity() = CharacterEntity(
@@ -337,7 +338,8 @@ fun CharacterAttributes.toEntity() = CharacterEntity(
     ideals = ideals, bonds = bonds, flaws = flaws, notes = notes,
     proficiencies = proficiencies,
     proficientSaves = proficientSaves, saveExtraBonuses = saveExtraBonuses,
-    sortOrder = sortOrder
+    sortOrder = sortOrder, copper = copper, silver = silver, electrum = electrum,
+    gold = gold, platinum = platinum,
 )
 
 fun Item.toEntity(charId: Long, sortOrder: Int = 0) = InventoryEntity(

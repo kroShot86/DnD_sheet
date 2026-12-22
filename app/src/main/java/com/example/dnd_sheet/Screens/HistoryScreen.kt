@@ -45,6 +45,7 @@ fun HistoryScreen(
     onUpdateBonds: (String) -> Unit,
     onUpdateFlaws: (String) -> Unit,
     onUpdateNotes: (String) -> Unit,
+    onUpdateRace: (String) -> Unit,
     toBack: () -> Unit,
 ) {
 
@@ -54,7 +55,7 @@ fun HistoryScreen(
     var localBonds by rememberSaveable(character.id) { mutableStateOf(character.bonds) }
     var localFlaws by rememberSaveable(character.id) { mutableStateOf(character.flaws) }
     var localNotes by rememberSaveable(character.id) { mutableStateOf(character.notes) }
-
+    var localRace by rememberSaveable(character.id) { mutableStateOf(character.race) }
 
     Box(
         modifier = Modifier
@@ -86,6 +87,7 @@ fun HistoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 16.dp, top = 45.dp, end = 16.dp, bottom = 50.dp)
+                .imePadding()
         ) {
 
             Row(
@@ -153,6 +155,16 @@ fun HistoryScreen(
                     }
                 }
 
+                BookCard(title = "Раса") {
+                    BookTextField(
+                        value = localRace,
+                        onValueChange = { newValue ->
+                            localRace = newValue
+                            onUpdateRace(newValue)
+                        },
+                        placeholder = "Например: Табакси"
+                    )
+                }
 
                 BookCard(title = "Предыстория") {
                     BookTextField(
@@ -296,6 +308,7 @@ fun PreviewHistoryScreen() {
             onUpdateBonds = {},
             onUpdateFlaws = {},
             onUpdateNotes = {},
+            onUpdateRace = {},
             toBack = {}
         )
     }

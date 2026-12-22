@@ -60,13 +60,20 @@ class CharacterViewModel @Inject constructor(
 
     fun takeDamage(id: Long, amount: Int) {
         val character = getCharacter(id) ?: return
-        val newHp = (character.currentHp - amount).coerceAtLeast(0)
+        val absorbed = minOf(character.tempHp, amount)
+        val remaining = amount - absorbed
+        val newTempHp = character.tempHp - absorbed
+        val newHp = (character.currentHp - remaining).coerceAtLeast(0)
         val newState = when {
             newHp > 0 -> character.currentState
             (character.currentState == CharState.HEALTHY) && (newHp == 0) -> CharState.UNCONSCIOUS
             else -> CharState.DEAD
         }
-        updateCharacter(id, character.copy(currentHp = newHp, currentState = newState))
+        updateCharacter(id, character.copy(
+            currentHp = newHp,
+            tempHp = newTempHp,
+            currentState = newState
+        ))
     }
 
     fun heal(id: Long, amount: Int) {
@@ -184,4 +191,31 @@ class CharacterViewModel @Inject constructor(
     fun moveInventoryItem(characterId: Long, itemId: Long, direction: Int) {
         viewModelScope.launch { repository.moveInventoryItem(characterId, itemId, direction) }
     }
+
+    fun updateArmorClass(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(armorClass = value.coerceAtLeast(0))) }
+
+    fun updateTempHp(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(tempHp = value.coerceAtLeast(0))) }
+
+    fun updateRace(id: Long, value: String) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(race = value)) }
+
+    fun updateInitiative(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(initiative = value)) }
+
+    fun updateSpeed(id: Long, value: Int) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(speed = value.coerceAtLeast(0))) }
+
+    fun toggleInspiration(id: Long) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(inspiration = !it.inspiration)) }
+
+    fun updateSpellcastingAbility(id: Long, stat: StatType) =
+        getCharacter(id)?.let { updateCharacter(id, it.copy(spellcastingAbility = stat)) }
+
+
+    fun moveAttack(characterId: Long, attackId: Long, direction: Int) {
+        viewModelScope.launch { repository.moveAttack(characterId, attackId, direction) }
+    }
+
 }

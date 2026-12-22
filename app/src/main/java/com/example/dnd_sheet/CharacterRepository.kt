@@ -191,8 +191,27 @@ class CharacterRepository @Inject constructor(
     }
 
     suspend fun insertAttack(characterId: Long, attack: Attack) {
-        detailDao.insertAttack(attack.toEntity(characterId))
+        val existing = detailDao.getAttacksFlow(characterId).first().find { it.id == attack.id }
+        val sortOrder = existing?.sortOrder ?: (detailDao.getMaxAttackSortOrder(characterId) + 1)
+        detailDao.insertAttack(attack.toEntity(characterId).copy(sortOrder = sortOrder))
     }
+
+    suspend fun moveAttack(characterId: Long, attackId: Long, direction: Int) {
+        val list = detailDao.getAttacksFlow(characterId).first().toMutableList()
+        val currentIndex = list.indexOfFirst { it.id == attackId }
+        if (currentIndex == -1) return
+
+        val targetIndex = currentIndex + direction
+        if (targetIndex !in list.indices) return
+
+        val item = list.removeAt(currentIndex)
+        list.add(targetIndex, item)
+
+        list.forEachIndexed { index, entity ->
+            detailDao.insertAttack(entity.copy(sortOrder = index))
+        }
+    }
+
     suspend fun deleteAttack(attackId: Long) {
         detailDao.deleteAttack(attackId)
     }
@@ -269,6 +288,7 @@ class CharacterRepository @Inject constructor(
             val entity = characterDao.getCharacterOnce(characterId) ?: return@withTransaction
             val restored = entity.toDomain().copy(
                 currentHp = entity.maxHp.coerceAtLeast(1),
+                tempHp = 0,
                 currentState = CharState.HEALTHY,
                 deathSavesSuccesses = 0,
                 deathSavesFailures = 0,
@@ -289,7 +309,11 @@ fun CharacterEntity.toDomain() = CharacterAttributes(
     id = id, nickname = nickname, characterClass = characterClass, level = level,
     exp = exp, strength = strength, dexterity = dexterity, constitution = constitution,
     intelligence = intelligence, wisdom = wisdom, charisma = charisma,
-    currentHp = currentHp, maxHp = maxHp, currentState = currentState,
+    currentHp = currentHp, maxHp = maxHp,
+    tempHp = tempHp, armorClass = armorClass,
+    race = race, initiative = initiative, speed = speed,
+    inspiration = inspiration, spellcastingAbility = spellcastingAbility,
+    currentState = currentState,
     deathSavesSuccesses = deathSavesSuccesses, deathSavesFailures = deathSavesFailures,
     currentCountDice = currentCountDice, avatarUri = avatarUri, alignment = alignment,
     backstory = backstory, ideals = ideals, bonds = bonds, flaws = flaws, notes = notes,
@@ -302,7 +326,11 @@ fun CharacterAttributes.toEntity() = CharacterEntity(
     id = id, nickname = nickname, characterClass = characterClass, level = level,
     exp = exp, strength = strength, dexterity = dexterity, constitution = constitution,
     intelligence = intelligence, wisdom = wisdom, charisma = charisma,
-    currentHp = currentHp, maxHp = maxHp, currentState = currentState,
+    currentHp = currentHp, maxHp = maxHp,
+    tempHp = tempHp, armorClass = armorClass,
+    race = race, initiative = initiative, speed = speed,
+    inspiration = inspiration, spellcastingAbility = spellcastingAbility,
+    currentState = currentState,
     deathSavesSuccesses = deathSavesSuccesses, deathSavesFailures = deathSavesFailures,
     currentCountDice = currentCountDice, maxCountDice = maxCountDice,
     avatarUri = avatarUri, alignment = alignment, backstory = backstory,
@@ -332,7 +360,10 @@ fun InventoryEntity.toDomain(): Item {
 fun Skill.toEntity(charId: Long) = SkillEntity(id = UUID.randomUUID().mostSignificantBits, characterId = charId, name = name, stat = stat, proficiency = proficiency, extraBonus = extraBonus)
 fun SkillEntity.toDomain() = Skill(name, stat, proficiency, extraBonus)
 
-fun Attack.toEntity(charId: Long) = AttackEntity(id, charId, name, attackBonus, damage, damageType)
+fun Attack.toEntity(charId: Long, sortOrder: Int = 0) = AttackEntity(
+    id, charId, name, attackBonus, damage, damageType, sortOrder
+)
+
 fun AttackEntity.toDomain() = Attack(id, name, attackBonus, damage, damageType)
 
 fun Spell.toEntity(charId: Long) = SpellEntity(id, charId, name, level, description, isPrepared, school, castTime, range, components, duration)

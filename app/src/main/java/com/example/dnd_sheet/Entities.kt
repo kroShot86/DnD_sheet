@@ -58,7 +58,8 @@ data class AttackEntity(
     val name: String,
     val attackBonus: String,
     val damage: String,
-    val damageType: String
+    val damageType: String,
+    val sortOrder: Int = 0
 )
 
 @Entity(

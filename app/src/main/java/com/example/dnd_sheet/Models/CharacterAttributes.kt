@@ -16,6 +16,15 @@ data class CharacterAttributes(
     val level: Int = 1,
     val exp: Int = 0,
 
+    val tempHp: Int = 0,
+    val armorClass: Int = 10,
+
+    val race: String = "",
+    val initiative: Int = 0,
+    val speed: Int = 30,
+    val inspiration: Boolean = false,
+    val spellcastingAbility: StatType = StatType.INT,
+
     val strength: Int = 10,
     val dexterity: Int = 10,
     val constitution: Int = 10,
@@ -93,6 +102,34 @@ data class CharacterAttributes(
             in 9..12 -> 4
             in 13..16 -> 5
             else -> 6
+        }
+
+    val spellcastingModifier: Int
+        get() = when (spellcastingAbility) {
+            StatType.STR -> Math.floorDiv(strength - 10, 2)
+            StatType.DEX -> Math.floorDiv(dexterity - 10, 2)
+            StatType.CON -> Math.floorDiv(constitution - 10, 2)
+            StatType.INT -> Math.floorDiv(intelligence - 10, 2)
+            StatType.WIS -> Math.floorDiv(wisdom - 10, 2)
+            StatType.CHA -> Math.floorDiv(charisma - 10, 2)
+        }
+
+    val spellSaveDC: Int
+        get() = 8 + proficiencyBonus + spellcastingModifier
+
+    val spellAttackBonus: Int
+        get() = proficiencyBonus + spellcastingModifier
+
+    val passivePerception: Int
+        get() {
+            val perception = skills.find { it.name == "Внимательность" }
+            val wisMod = Math.floorDiv(wisdom - 10, 2)
+            val prof = when (perception?.proficiency) {
+                ProficiencyLevel.PROFICIENT -> proficiencyBonus
+                ProficiencyLevel.EXPERTISE -> proficiencyBonus * 2
+                else -> 0
+            }
+            return 10 + wisMod + prof + (perception?.extraBonus ?: 0)
         }
 
 }

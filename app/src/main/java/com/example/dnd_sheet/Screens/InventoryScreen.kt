@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import com.example.dnd_sheet.*
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
 import com.example.dnd_sheet.Models.*
 import com.example.dnd_sheet.R
+import kotlinx.coroutines.launch
 
 @Composable
 fun InventoryScreen(
@@ -58,6 +60,20 @@ fun InventoryScreen(
     val canReorder = searchQuery.isBlank()
 
     val context = LocalContext.current
+
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var pendingScrollIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingScrollOffset by remember { mutableStateOf(0) }
+
+    LaunchedEffect(inventory) {
+        val idx = pendingScrollIndex
+        if (idx != null) {
+            listState.scrollToItem(idx, pendingScrollOffset)
+            pendingScrollIndex = null
+            pendingScrollOffset = 0
+        }
+    }
 
     Box(modifier = Modifier.clearFocusOnTap()) {
         Image(
@@ -127,7 +143,11 @@ fun InventoryScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
+            ) {
                 itemsIndexed(inventory, key = { _, item -> item.id }) { index, item ->
                     val canUp = canReorder && index > 0
                     val canDown = canReorder && index < inventory.lastIndex
@@ -148,14 +168,26 @@ fun InventoryScreen(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     IconButton(
-                                        onClick = { if (canUp) onMoveItem(item.id, -1) },
+                                        onClick = {
+                                            if (canUp) {
+                                                pendingScrollIndex = listState.firstVisibleItemIndex
+                                                pendingScrollOffset = listState.firstVisibleItemScrollOffset
+                                                onMoveItem(item.id, -1)
+                                            }
+                                        },
                                         enabled = canUp,
                                         modifier = Modifier.size(28.dp)
                                     ) {
                                         Text("▲", fontSize = 16.sp, color = if (canUp) GoldText else Color.DarkGray)
                                     }
                                     IconButton(
-                                        onClick = { if (canDown) onMoveItem(item.id, 1) },
+                                        onClick = {
+                                            if (canDown) {
+                                                pendingScrollIndex = listState.firstVisibleItemIndex
+                                                pendingScrollOffset = listState.firstVisibleItemScrollOffset
+                                                onMoveItem(item.id, 1)
+                                            }
+                                        },
                                         enabled = canDown,
                                         modifier = Modifier.size(28.dp)
                                     ) {

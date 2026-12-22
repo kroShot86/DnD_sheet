@@ -109,11 +109,23 @@ fun SkillsScreen(
                     Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("БМ: ", fontSize = 18.sp, color = TextCyan, fontWeight = FontWeight.Bold)
-                    Text("+${character.proficiencyBonus}", fontSize = 28.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("БМ: ", fontSize = 18.sp, color = TextCyan, fontWeight = FontWeight.Bold)
+                        Text("+${character.proficiencyBonus}", fontSize = 28.sp, color = GoldAccent, fontWeight = FontWeight.Bold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("👁 Пасс. внимательность: ", fontSize = 12.sp, color = TextCyan)
+                        Text(
+                            text = "${character.passivePerception}",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GoldAccent
+                        )
+                    }
                 }
             }
+
 
             Spacer(modifier = Modifier.height(8.dp))
 

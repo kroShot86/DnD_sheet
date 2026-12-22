@@ -263,6 +263,8 @@ fun FeatureCard(
     canMoveUp: Boolean,
     canMoveDown: Boolean
 ) {
+    var isExpanded by rememberSaveable(feature.id) { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -273,28 +275,6 @@ fun FeatureCard(
             modifier = Modifier.fillMaxWidth().padding(8.dp).height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                IconButton(
-                    onClick = onMoveUp,
-                    enabled = canMoveUp,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Text("▲", fontSize = 16.sp, color = if (canMoveUp) IceBlue else Color.DarkGray)
-                }
-
-                IconButton(
-                    onClick = onMoveDown,
-                    enabled = canMoveDown,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Text("▼", fontSize = 16.sp, color = if (canMoveDown) IceBlue else Color.DarkGray)
-                }
-            }
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = feature.name,
@@ -308,11 +288,27 @@ fun FeatureCard(
                         text = feature.description,
                         color = Color.LightGray.copy(alpha = 0.7f),
                         fontSize = 12.sp,
-                        lineHeight = 16.sp
+                        lineHeight = 16.sp,
+                        maxLines = if (isExpanded) Int.MAX_VALUE else 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
+
+                    if (feature.description.length > 120) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = if (isExpanded) "Скрыть ▲" else "Читать далее ▼",
+                            color = IceBlue,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { isExpanded = !isExpanded }
+                                .padding(vertical = 2.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
                 }
             }
-
 
             Column(
                 modifier = Modifier.fillMaxHeight(),

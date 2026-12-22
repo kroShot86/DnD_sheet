@@ -37,5 +37,14 @@ data class CharacterEntity(
     val proficientSaves: List<StatType>,
     val saveExtraBonuses: Map<StatType, Int>,
 
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+
+    val tempHp: Int,
+    val armorClass: Int,
+    val race: String,
+    val initiative: Int,
+    val speed: Int,
+    val inspiration: Boolean,
+    val spellcastingAbility: StatType
+
 )

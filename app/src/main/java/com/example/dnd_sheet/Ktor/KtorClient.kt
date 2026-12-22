@@ -23,8 +23,8 @@ class KtorClient @Inject constructor() {
     private fun createRealClient(): HttpClient {
         return HttpClient(Android.create()) {
             install(HttpTimeout) {
-                requestTimeoutMillis = 15000
-                connectTimeoutMillis = 10000
+                requestTimeoutMillis = 10000
+                connectTimeoutMillis = 5000
             }
             install(HttpRequestRetry) {
                 maxRetries = 3

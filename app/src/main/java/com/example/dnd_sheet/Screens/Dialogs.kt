@@ -1,7 +1,6 @@
 package com.example.dnd_sheet.Screens
 
-import android.content.Context
-import android.view.inputmethod.InputMethodManager
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,23 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dnd_sheet.Models.CharacterAttributes
 import com.example.dnd_sheet.GoldText
 import com.example.dnd_sheet.Models.Item
 import com.example.dnd_sheet.Models.Type
-import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.dnd_sheet.DangerRed
 import com.example.dnd_sheet.Feature
 import com.example.dnd_sheet.Ktor.ItemSearchViewModel
@@ -45,7 +38,6 @@ import com.example.dnd_sheet.Models.SpellLevel
 import com.example.dnd_sheet.Models.Weapon
 import com.example.dnd_sheet.TextCyan
 import com.example.dnd_sheet.clearFocusOnTap
-import kotlinx.coroutines.delay
 import java.util.UUID
 
 
@@ -205,10 +197,8 @@ fun NumberInputDialog(
                                         "C" -> amount = ""
                                         "OK" -> {
                                             val value = amount.toIntOrNull() ?: 0
-                                            if (value > 0) {
-                                                onConfirm(value)
-                                                onDismiss()
-                                            }
+                                            onConfirm(value)
+                                            onDismiss()
                                         }
                                         else -> {
                                             if (amount.length < 4) {
@@ -393,7 +383,9 @@ fun ItemDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
             ) {
                 OutlinedTextField(
                     value = newName,
@@ -828,7 +820,9 @@ fun SpellDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
             ) {
                 OutlinedTextField(
                     value = name,
@@ -1145,7 +1139,7 @@ fun FeatureDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Название (напр. Второе дыхание)") },
+                    label = { Text("Название") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,

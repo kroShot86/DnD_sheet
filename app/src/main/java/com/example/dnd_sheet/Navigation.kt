@@ -44,7 +44,7 @@ fun AppNavigation(
             val itemsOk = itemViewModel.refreshIfNeeded()
             val spellsOk = spellViewModel.refreshIfNeeded()
             if (itemsOk && spellsOk) break
-            delay(20_000)
+            delay(15_000)
         }
     }
 
@@ -77,6 +77,11 @@ fun AppNavigation(
                         takeDamage = { characterViewModel.takeDamage(route.characterId, it) },
                         heal = { characterViewModel.heal(route.characterId, it) },
                         updateDeathSave = { isSuccess, delta -> characterViewModel.updateDeathSave(route.characterId, isSuccess, delta) },
+                        updateArmorClass = { value -> characterViewModel.updateArmorClass(route.characterId, value) },
+                        updateTempHp = { value -> characterViewModel.updateTempHp(route.characterId, value) },
+                        updateInitiative = { value -> characterViewModel.updateInitiative(route.characterId, value) },
+                        updateSpeed = { value -> characterViewModel.updateSpeed(route.characterId, value) },
+                        toggleInspiration = { characterViewModel.toggleInspiration(route.characterId) },
                         updateExp = { newExp -> characterViewModel.updateExp(route.characterId, newExp) },
                         updateClass = { newClass -> characterViewModel.updateClass(route.characterId, newClass) },
                         updateNickname = { newNickname -> characterViewModel.updateNickname(route.characterId, newNickname) },
@@ -92,6 +97,7 @@ fun AppNavigation(
                         toHistory = { id -> backStack.add(HistoryScreenRoute(id)) },
                         toMagik = { id -> backStack.add(MagikScreenRoute(id)) },
                         toFeatures = { id -> backStack.add((FeaturesScreenRoute(id))) },
+                        onMoveAttack = { attackId, direction -> characterViewModel.moveAttack(route.characterId, attackId, direction) },
                         toBack = { backStack.removeLastOrNull() },
                         modifier = modifier
                     )
@@ -165,6 +171,7 @@ fun AppNavigation(
                         onUpdateBonds = { bonds -> characterViewModel.updateBonds(route.characterId, bonds) },
                         onUpdateFlaws = { flaws -> characterViewModel.updateFlaws(route.characterId, flaws) },
                         onUpdateNotes = { notes -> characterViewModel.updateNotes(route.characterId, notes) },
+                        onUpdateRace = { race -> characterViewModel.updateRace(route.characterId, race) },
                         toBack = { backStack.removeLastOrNull() },
                     )
                 }
@@ -188,7 +195,7 @@ fun AppNavigation(
                         onUpdateSlot = { level, max -> characterViewModel.updateSpellSlotMax(route.characterId, level, max) },
                         onUseSlot = { level -> characterViewModel.useSpellSlot(route.characterId, level) },
                         onRestoreSlot = { level -> characterViewModel.restoreSpellSlot(route.characterId, level) },
-                        reset = { characterViewModel.reset(route.characterId) },
+                        onUpdateSpellcastingAbility = { stat -> characterViewModel.updateSpellcastingAbility(route.characterId, stat) },
                         toBack = { backStack.removeLastOrNull() }
                     )
                 }

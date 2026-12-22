@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -39,6 +40,7 @@ import com.example.dnd_sheet.Models.SpellSlots
 import com.example.dnd_sheet.ui.theme.DnD_sheetTheme
 import com.example.dnd_sheet.R
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.dnd_sheet.Models.StatType
 
 @Composable
 fun MagikScreen(
@@ -52,14 +54,13 @@ fun MagikScreen(
     onUpdateSlot: (SpellLevel, Int) -> Unit,
     onUseSlot: (SpellLevel) -> Unit,
     onRestoreSlot: (SpellLevel) -> Unit,
-    reset: () -> Unit,
+    onUpdateSpellcastingAbility: (StatType) -> Unit,
     toBack: () -> Unit
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var spellToEditId by rememberSaveable { mutableStateOf<Long?>(null) }
     var spellToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var slotToEdit by rememberSaveable { mutableStateOf<SpellLevel?>(null) }
-    var showLongRestDialog by rememberSaveable { mutableStateOf(false) }
 
     val spellsByLevel = character.spells.groupBy { it.level }
     val spellToEdit = spellToEditId?.let { id -> character.spells.find { it.id == id } }
@@ -115,6 +116,8 @@ fun MagikScreen(
                     Text("Назад", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
 
+
+
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "✨ Магия",
@@ -131,20 +134,163 @@ fun MagikScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xCC0A192F)),
+                border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.35f))
             ) {
-                Text("🔮 Ячейки", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCyan)
-                TextButton(
-                    onClick = { showLongRestDialog = true }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text("Продолжительный отдых", color = GoldAccent, fontSize = 12.sp)
+                    var abilityExpanded by remember { mutableStateOf(false) }
+
+                    fun abilityName(stat: StatType): String = when (stat) {
+                        StatType.STR -> "Сил"
+                        StatType.DEX -> "Лов"
+                        StatType.CON -> "Тел"
+                        StatType.INT -> "Инт"
+                        StatType.WIS -> "Мдр"
+                        StatType.CHA -> "Хар"
+                    }
+
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box {
+                            OutlinedButton(
+                                onClick = { abilityExpanded = true },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, TextCyan.copy(alpha = 0.5f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = TextCyan,
+                                    containerColor = Color.Black.copy(alpha = 0.3f)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                modifier = Modifier.fillMaxWidth().height(44.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = abilityName(character.spellcastingAbility),
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextCyan
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("▼", fontSize = 10.sp, color = TextCyan.copy(alpha = 0.7f))
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = abilityExpanded,
+                                onDismissRequest = { abilityExpanded = false },
+                                modifier = Modifier.background(Color(0xFF101820))
+                            ) {
+                                StatType.entries.forEach { stat ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = abilityName(stat),
+                                                color = if (character.spellcastingAbility == stat) TextCyan else Color.White
+                                            )
+                                        },
+                                        onClick = {
+                                            onUpdateSpellcastingAbility(stat)
+                                            abilityExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "БАЗОВАЯ\nХАРАКТЕРИСТИКА",
+                            fontSize = 9.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 11.sp
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.Black.copy(alpha = 0.3f))
+                                .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${character.spellSaveDC}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GoldAccent
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "СЛОЖНОСТЬ СПАСЕНИЯ",
+                            fontSize = 9.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 11.sp
+                        )
+                    }
+
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.Black.copy(alpha = 0.3f))
+                                .border(1.dp, TextCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (character.spellAttackBonus >= 0) "+${character.spellAttackBonus}" else "${character.spellAttackBonus}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GoldAccent
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "БОНУС АТАКИ\nЗАКЛИНАНИЕМ",
+                            fontSize = 9.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 11.sp
+                        )
+                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+
+            Text("🔮 Ячейки", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextCyan)
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -274,13 +420,6 @@ fun MagikScreen(
             }
         )
     }
-
-    if (showLongRestDialog) {
-        LongRestDialog(
-            onDismiss = { showLongRestDialog = false },
-            onConfirm = { reset() }
-        )
-    }
 }
 
 @Composable
@@ -356,94 +495,98 @@ fun SpellCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xCC0A192F)),
         border = BorderStroke(
             width = 1.dp,
             color = if (spell.isPrepared) TextCyan else Color.White.copy(alpha = 0.1f)
         )
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(20.dp)
                         .border(2.dp, if (spell.isPrepared) TextCyan else Color.Gray, CircleShape)
                         .background(if (spell.isPrepared) TextCyan else Color.Transparent, CircleShape)
                         .clickable { onTogglePrepared() }
                 )
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = spell.name,
                         color = if (spell.isPrepared) TextCyan else Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     val schoolText = if (spell.school.isNotBlank()) " • ${spell.school}" else ""
                     Text(
                         text = "${spell.level.displayName}$schoolText",
                         color = GoldAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                    Text("✎", fontSize = 16.sp, color = GoldGlow)
+                IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
+                    Text("✎", fontSize = 14.sp, color = GoldGlow)
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                    Text("✕", fontSize = 16.sp, color = DangerRed)
+                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                    Text("✕", fontSize = 14.sp, color = DangerRed)
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                SpellStat(icon = "⏱", label = "Время", value = spell.castTime, modifier = Modifier.weight(1f))
-                SpellStat(icon = "🎯", label = "Дистанция", value = spell.range, modifier = Modifier.weight(1f))
-            }
             Spacer(modifier = Modifier.height(6.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SpellStat(icon = "🧪", label = "Компоненты", value = spell.components, modifier = Modifier.weight(1f))
-                SpellStat(icon = "⏳", label = "Длительность", value = spell.duration, modifier = Modifier.weight(1f))
+                SpellStat(icon = "⏱", value = spell.castTime, modifier = Modifier.weight(1f), iconColor = GoldGlow, textColor = Color.White)
+                SpellStat(icon = "🎯", value = spell.range, modifier = Modifier.weight(1f), iconColor = TextCyan, textColor = Color.White)
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SpellStat(icon = "🧪", value = spell.components, modifier = Modifier.weight(1f), iconColor = Color.LightGray, textColor = Color.White)
+                SpellStat(icon = "⏳", value = spell.duration, modifier = Modifier.weight(1f), iconColor = GoldAccent, textColor = Color.White)
+            }
 
             if (spell.description.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 1.dp)
+                Spacer(modifier = Modifier.height(6.dp))
+
                 Text(
                     text = spell.description,
                     color = Color.LightGray,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else 3,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (isExpanded) "Скрыть ▲" else "Читать далее ▼",
                     color = TextCyan,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { isExpanded = !isExpanded }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 2.dp),
                     textAlign = TextAlign.Center
                 )
             }
@@ -454,26 +597,37 @@ fun SpellCard(
 @Composable
 fun SpellStat(
     icon: String,
-    label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconColor: Color = Color.White,
+    textColor: Color = Color.White
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(icon, fontSize = 14.sp, modifier = Modifier.padding(end = 6.dp))
-        Column {
-            Text(text = label, color = Color.Gray, fontSize = 10.sp)
+        Text(
+            icon,
+            fontSize = 12.sp,
+            color = iconColor,
+            modifier = Modifier.padding(end = 4.dp)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+        ) {
             Text(
                 text = value.ifEmpty { "—" },
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                color = textColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
             )
         }
     }
 }
+
 
 @Preview(showBackground = true, name = "Магия")
 @Composable
@@ -490,7 +644,7 @@ fun PreviewMagikScreen() {
             onUpdateSlot = { _, _ -> },
             onUseSlot = {},
             onRestoreSlot = {},
-            reset = {},
+            onUpdateSpellcastingAbility = {},
             toBack = {}
         )
     }

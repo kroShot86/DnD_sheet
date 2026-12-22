@@ -72,6 +72,7 @@ import com.example.dnd_sheet.clearFocusOnTap
 import com.example.dnd_sheet.deleteImageFile
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.zIndex
 import com.example.dnd_sheet.Models.Attack
 import com.example.dnd_sheet.focusedBg
 import com.example.dnd_sheet.focusedBorder
@@ -92,6 +93,11 @@ fun CharacterScreen(
     reset: () -> Unit,
     updateMaxHp: (Int) -> Unit,
     updateHitDice: (Int) -> Unit,
+    updateArmorClass: (Int) -> Unit,
+    updateTempHp: (Int) -> Unit,
+    updateInitiative: (Int) -> Unit,
+    updateSpeed: (Int) -> Unit,
+    toggleInspiration: () -> Unit,
     onAddAttack: (Attack) -> Unit,
     onUpdateAttack: (Attack) -> Unit,
     onRemoveAttack: (Long) -> Unit,
@@ -100,12 +106,30 @@ fun CharacterScreen(
     toHistory: (Long) -> Unit,
     toMagik: (Long) -> Unit,
     toFeatures: (Long) -> Unit,
+    onMoveAttack: (Long, Int) -> Unit,
     toBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
     var localNickname by remember(character.id) { mutableStateOf(character.nickname) }
     var localClass by remember(character.id) { mutableStateOf(character.characterClass) }
+
+    var initiativeText by remember(character.id) {
+        mutableStateOf(
+            if (character.initiative == 0) "" else character.initiative.toString()
+        )
+    }
+
+    var speedValue by remember(character.speed) {
+        mutableStateOf(
+            TextFieldValue(
+                text = character.speed.toString(),
+                selection = TextRange(character.speed.toString().length)
+            )
+        )
+    }
+
+    var showTempHpDialog by rememberSaveable { mutableStateOf(false) }
 
     var expTextFieldValue by remember(character.exp) {
         mutableStateOf(
@@ -296,48 +320,130 @@ fun CharacterScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(4.dp))
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {  },
+                    .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                BasicTextField(
-                    value = localNickname,
-                    onValueChange = { newNickname ->
-                        localNickname = newNickname
-                        updateNickname(newNickname)
-                    },
-                    textStyle = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = GoldGlow,
-                        fontSize = 35.sp,
-                        textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    cursorBrush = SolidColor(GoldGlow),
-                    singleLine = true,
-                    decorationBox = { innerTextField ->
-                        if (localNickname.isEmpty()) {
-                            Text(
-                                text = "Инкогнито",
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Gray,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 50.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    BasicTextField(
+                        value = localNickname,
+                        onValueChange = { newNickname ->
+                            localNickname = newNickname
+                            updateNickname(newNickname)
+                        },
+                        textStyle = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = GoldGlow,
+                            fontSize = 35.sp,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        cursorBrush = SolidColor(GoldGlow),
+                        singleLine = true,
+                        decorationBox = { innerTextField ->
+                            if (localNickname.isEmpty()) {
+                                Text(
+                                    text = "Инкогнито",
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Gray,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            innerTextField()
                         }
-                        innerTextField()
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 4.dp)
+                        .zIndex(1f)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(if (character.inspiration) GoldGlow else Color.Transparent)
+                        .border(2.dp, if (character.inspiration) GoldGlow else Color.Gray, CircleShape)
+                        .clickable { toggleInspiration() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.size(18.dp)) {
+                        val outer = size.minDimension / 2f
+                        val inner = outer * 0.4f
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val path = androidx.compose.ui.graphics.Path()
+
+                        for (i in 0 until 10) {
+                            val angle = Math.toRadians(-90.0 + i * 36.0)
+                            val r = if (i % 2 == 0) outer else inner
+                            val x = cx + (r * kotlin.math.cos(angle)).toFloat()
+                            val y = cy + (r * kotlin.math.sin(angle)).toFloat()
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
+
+                        drawPath(
+                            path = path,
+                            color = if (character.inspiration) Color.Black else Color.Gray
+                        )
                     }
-                )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 4.dp)
+                        .zIndex(1f)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(if (character.inspiration) GoldGlow else Color.Transparent)
+                        .border(2.dp, if (character.inspiration) GoldGlow else Color.Gray, CircleShape)
+                        .clickable { toggleInspiration() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.size(18.dp)) {
+                        val outer = size.minDimension / 2f
+                        val inner = outer * 0.4f
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val path = androidx.compose.ui.graphics.Path()
+
+                        for (i in 0 until 10) {
+                            val angle = Math.toRadians(-90.0 + i * 36.0)
+                            val r = if (i % 2 == 0) outer else inner
+                            val x = cx + (r * kotlin.math.cos(angle)).toFloat()
+                            val y = cy + (r * kotlin.math.sin(angle)).toFloat()
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
+
+                        drawPath(
+                            path = path,
+                            color = if (character.inspiration) Color.Black else Color.Gray
+                        )
+                    }
+                }
             }
 
 
             Spacer(modifier = Modifier.height(10.dp))
 
             Card(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkGlass),
                 border = BorderStroke(1.dp, GoldGlow.copy(alpha = 0.3f))
@@ -367,13 +473,12 @@ fun CharacterScreen(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
                                 cursorColor = NeonBlue,
-
-                                )
+                            )
                         )
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Text("Уровень", fontSize = 12.sp, color = Color.Gray)
+                        Text("Уровень", fontSize = 14.sp, color = Color.Gray)
                         Text("${character.level}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = GoldGlow)
                         Text("БМ: +${character.proficiencyBonus}", fontSize = 12.sp, color = Color(0xFFC4A96E), fontWeight = FontWeight.Bold)
                     }
@@ -403,6 +508,148 @@ fun CharacterScreen(
                                 cursorColor = NeonBlue
                             )
                         )
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkGlass),
+                border = BorderStroke(1.dp, GoldGlow.copy(alpha = 0.3f))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 2.dp, end = 16.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Инициатива", fontSize = 12.sp, color = Color.Gray)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(30.dp)
+                                .clickable {  }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            BasicTextField(
+                                value = initiativeText,
+                                onValueChange = { newText ->
+                                    val valid = newText.length <= 4 && (
+                                            newText.isEmpty() ||
+                                                    newText == "-" ||
+                                                    newText == "+" ||
+                                                    newText.toIntOrNull() != null ||
+                                                    (newText.startsWith("+") && newText.drop(1).toIntOrNull() != null)
+                                            )
+                                    if (valid) {
+                                        initiativeText = newText
+                                        val parsed = when {
+                                            newText.isEmpty() || newText == "-" || newText == "+" -> 0
+                                            newText.startsWith("+") -> newText.drop(1).toIntOrNull() ?: 0
+                                            else -> newText.toIntOrNull() ?: 0
+                                        }
+                                        updateInitiative(parsed)
+                                    }
+                                },
+                                textStyle = TextStyle(
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NeonBlue,
+                                    textAlign = TextAlign.Start
+                                ),
+                                cursorBrush = SolidColor(NeonBlue),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                decorationBox = { inner ->
+                                    if (initiativeText.isEmpty()) {
+                                        Text("0", color = NeonBlue.copy(alpha = 0.5f), fontSize = 20.sp)
+                                    }
+                                    inner()
+                                }
+                            )
+                        }
+                    }
+
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    ) {
+                        Text("🛡️ КД", fontSize = 12.sp, color = Color.Gray)
+                        var kdValue by remember(character.armorClass) {
+                            mutableStateOf(
+                                TextFieldValue(
+                                    text = character.armorClass.toString(),
+                                    selection = TextRange(character.armorClass.toString().length)
+                                )
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(56.dp)
+                                .height(30.dp)
+                                .clickable {  },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            BasicTextField(
+                                value = kdValue,
+                                onValueChange = { newValue ->
+                                    if (newValue.text.length <= 3 && newValue.text.all { it.isDigit() }) {
+                                        kdValue = newValue.copy(selection = TextRange(newValue.text.length))
+                                        newValue.text.toIntOrNull()?.let { updateArmorClass(it) }
+                                    }
+                                },
+                                textStyle = TextStyle(
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = GoldGlow,
+                                    textAlign = TextAlign.Center
+                                ),
+                                cursorBrush = SolidColor(GoldGlow),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text("Скорость", fontSize = 12.sp, color = Color.Gray)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(30.dp)
+                                .clickable { /* фокус */ }
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            BasicTextField(
+                                value = speedValue,
+                                onValueChange = { newValue ->
+                                    if (newValue.text.length <= 4 && newValue.text.all { it.isDigit() }) {
+                                        speedValue = newValue.copy(selection = TextRange(newValue.text.length))
+                                        newValue.text.toIntOrNull()?.let { updateSpeed(it) }
+                                    }
+                                },
+                                textStyle = TextStyle(
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NeonBlue,
+                                    textAlign = TextAlign.End
+                                ),
+                                cursorBrush = SolidColor(NeonBlue),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
             }
@@ -522,7 +769,7 @@ fun CharacterScreen(
                     }
 
 
-                    character.attacks.forEach { attack ->
+                    character.attacks.forEachIndexed { index, attack ->
                         AttackRow(
                             attack = attack,
                             isEditing = editingAttackId == attack.id,
@@ -531,14 +778,18 @@ fun CharacterScreen(
                                 onUpdateAttack(updated)
                                 editingAttackId = null
                             },
-                            onDeleteClick = { attackToDelete = attack }
+                            onDeleteClick = { attackToDelete = attack },
+                            onMoveUp = { onMoveAttack(attack.id, -1) },
+                            onMoveDown = { onMoveAttack(attack.id, 1) },
+                            canMoveUp = index > 0,
+                            canMoveDown = index < character.attacks.lastIndex,
+                            showReorder = editingAttackId != null && editingAttackId != attack.id
                         )
                     }
 
 
                     if (showNewAttackRow) {
                         var newAttack by remember { mutableStateOf(Attack()) }
-
 
                         AttackRow(
                             attack = newAttack,
@@ -550,7 +801,12 @@ fun CharacterScreen(
                                 }
                                 showNewAttackRow = false
                             },
-                            onDeleteClick = { showNewAttackRow = false }
+                            onDeleteClick = { showNewAttackRow = false },
+                            onMoveUp = {},
+                            onMoveDown = {},
+                            canMoveUp = false,
+                            canMoveDown = false,
+                            showReorder = false
                         )
 
 
@@ -571,8 +827,6 @@ fun CharacterScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 shape = RoundedCornerShape(16.dp),
@@ -580,10 +834,10 @@ fun CharacterScreen(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
             ) {
                 Column(
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Здоровье", fontSize = 16.sp, color = Color.Gray)
+                    Text("Здоровье", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
 
                     var maxHpTextFieldValue by remember(character.maxHp) {
                         mutableStateOf(
@@ -594,61 +848,100 @@ fun CharacterScreen(
                         )
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            "${character.currentHp}",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Text(
-                            " / ",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Gray
-                        )
-
-                        BasicTextField(
-                            value = maxHpTextFieldValue,
-                            onValueChange = { newValue ->
-                                if (newValue.text.length <= 3) {
-                                    maxHpTextFieldValue = newValue.copy(
-                                        selection = TextRange(newValue.text.length)
-                                    )
-
-                                    val newMax = newValue.text.toIntOrNull()
-                                    if (newMax != null && newMax > 0) {
-                                        updateMaxHp(newMax)
-                                    }
-                                }
-                            },
-                            textStyle = TextStyle(
+                        // Основные хиты — по центру
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                "${character.currentHp}",
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = NeonBlue,
-                                textAlign = TextAlign.Start
-                            ),
-                            cursorBrush = SolidColor(NeonBlue),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
+                                color = Color.White
+                            )
+                            Text(
+                                " / ",
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Gray
+                            )
+
+                            BasicTextField(
+                                value = maxHpTextFieldValue,
+                                onValueChange = { newValue ->
+                                    if (newValue.text.length <= 3) {
+                                        maxHpTextFieldValue = newValue.copy(
+                                            selection = TextRange(newValue.text.length)
+                                        )
+
+                                        val newMax = newValue.text.toIntOrNull()
+                                        if (newMax != null && newMax > 0) {
+                                            updateMaxHp(newMax)
+                                        }
+                                    }
+                                },
+                                textStyle = TextStyle(
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = NeonBlue,
+                                    textAlign = TextAlign.Start
+                                ),
+                                cursorBrush = SolidColor(NeonBlue),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.width(55.dp)
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .width(55.dp)
-                        )
+                                .align(Alignment.CenterEnd)
+                                .clickable { showTempHpDialog = true }
+                                .padding(horizontal = 4.dp)
+                        ) {
+                            Text("✚", fontSize = 18.sp, color = GoldGlow)
+                            Text(
+                                text = "${character.tempHp}",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = HealGreen,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    val hpFraction = character.currentHp.toFloat() / character.maxHp.toFloat()
-                    LinearProgressIndicator(
-                        progress = { hpFraction },
-                        modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)),
-                        color = if (hpFraction > 0.3f) NeonBlue else DangerRed,
-                        trackColor = Color.DarkGray
-                    )
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                    ) {
+                        val total = (character.maxHp + character.tempHp).coerceAtLeast(1).toFloat()
+                        val hpWidth = size.width * (character.currentHp / total)
+                        val tempWidth = size.width * (character.tempHp / total)
+
+                        drawRect(color = Color.DarkGray)
+
+                        drawRect(
+                            color = if (character.currentHp.toFloat() / character.maxHp > 0.3f) NeonBlue else DangerRed,
+                            size = androidx.compose.ui.geometry.Size(hpWidth, size.height)
+                        )
+
+                        if (character.tempHp > 0) {
+                            drawRect(
+                                color = GoldGlow,
+                                topLeft = androidx.compose.ui.geometry.Offset(hpWidth, 0f),
+                                size = androidx.compose.ui.geometry.Size(tempWidth, size.height)
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -788,6 +1081,18 @@ fun CharacterScreen(
             onConfirm = { reset() }
         )
     }
+
+    if (showTempHpDialog) {
+        NumberInputDialog(
+            title = "✨ Временные хиты",
+            themeColor = HealGreen,
+            confirmButtonColor = HealGreen,
+            confirmButtonTextColor = Color.Black,
+            onDismiss = { showTempHpDialog = false },
+            onConfirm = { amount -> updateTempHp(amount) }
+        )
+    }
+
 }
 
 
@@ -892,7 +1197,12 @@ fun AttackRow(
     isEditing: Boolean,
     onEditClick: () -> Unit,
     onSaveClick: (Attack) -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    showReorder: Boolean
 ) {
     var editedName by remember { mutableStateOf(attack.name) }
     var editedBonus by remember { mutableStateOf(attack.attackBonus) }
@@ -1049,6 +1359,39 @@ fun AttackRow(
                 Text(attack.damageType, color = Color.Gray, fontSize = 12.sp, maxLines = 1, modifier = Modifier.horizontalScroll(rememberScrollState()))
             }
 
+            if (showReorder) {
+                Column(
+                    modifier = Modifier.width(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable(enabled = canMoveUp, onClick = onMoveUp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "▲",
+                            fontSize = 12.sp,
+                            color = if (canMoveUp) NeonBlue else Color.DarkGray
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable(enabled = canMoveDown, onClick = onMoveDown),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "▼",
+                            fontSize = 12.sp,
+                            color = if (canMoveDown) NeonBlue else Color.DarkGray
+                        )
+                    }
+                }
+            }
+
             Column(
                 modifier = Modifier.width(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1105,6 +1448,11 @@ fun PreviewCharacterScreen() {
             takeDamage = {},
             heal = {},
             updateDeathSave = {_,_ ->},
+            updateArmorClass = {},
+            updateTempHp = {},
+            updateInitiative = {},
+            updateSpeed = {},
+            toggleInspiration = {},
             updateExp = {},
             updateClass = {},
             updateNickname = { _ -> },
@@ -1120,6 +1468,7 @@ fun PreviewCharacterScreen() {
             toHistory = {},
             toMagik = {},
             toFeatures = {},
+            onMoveAttack = {_, _ ->},
             toBack = {},
             modifier = Modifier
         )

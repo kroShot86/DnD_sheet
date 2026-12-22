@@ -73,14 +73,17 @@ interface CharacterDetailDao {
 
 
     // Атаки
-    @Query("SELECT * FROM attacks WHERE characterId = :charId")
-    fun getAttacksFlow(charId: Long): Flow<List<AttackEntity>>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAttack(attack: AttackEntity)
 
     @Query("DELETE FROM attacks WHERE id = :attackId")
     suspend fun deleteAttack(attackId: Long)
+
+    @Query("SELECT * FROM attacks WHERE characterId = :charId ORDER BY sortOrder ASC, id ASC")
+    fun getAttacksFlow(charId: Long): Flow<List<AttackEntity>>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM attacks WHERE characterId = :charId")
+    suspend fun getMaxAttackSortOrder(charId: Long): Int
 
 
     // Заклинания

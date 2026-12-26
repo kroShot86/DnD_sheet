@@ -25,11 +25,6 @@ class CatalogCacheRepository @Inject constructor(
         const val SEARCH_LIMIT = 10
     }
 
-    suspend fun getItems(): CachedList<ItemDto> {
-        val items = cacheDao.getAllItems().map { it.toDto() }
-        val meta = cacheDao.getMeta(KEY_ITEMS)
-        return CachedList(items, meta?.lastUpdated, meta?.lastError)
-    }
 
     suspend fun searchItems(query: String): CachedList<ItemDto> {
         val items = cacheDao.searchItems(query, SEARCH_LIMIT).map { it.toDto() }
@@ -38,6 +33,11 @@ class CatalogCacheRepository @Inject constructor(
     }
 
     suspend fun refreshItems(): Result<Unit> = runCatching {
+        val meta = cacheDao.getMeta(KEY_ITEMS)
+        val age = System.currentTimeMillis() - (meta?.lastUpdated ?: 0L)
+        if (age < 60 * 60 * 1000L) {
+            return@runCatching
+        }
         val remote = itemApi.getAllItems()
         cacheDao.replaceItems(remote.map { it.toEntity() })
         cacheDao.upsertMeta(CacheMetaEntity(KEY_ITEMS, System.currentTimeMillis(), null))
@@ -51,19 +51,12 @@ class CatalogCacheRepository @Inject constructor(
         )
     }
 
-    suspend fun getSpells(): CachedList<SpellDto> {
-        val spells = cacheDao.getAllSpells().map { it.toDto() }
-        val meta = cacheDao.getMeta(KEY_SPELLS)
-        return CachedList(spells, meta?.lastUpdated, meta?.lastError)
-    }
-
-    suspend fun searchSpells(query: String): CachedList<SpellDto> {
-        val spells = cacheDao.searchSpells(query, SEARCH_LIMIT).map { it.toDto() }
-        val meta = cacheDao.getMeta(KEY_SPELLS)
-        return CachedList(spells, meta?.lastUpdated, meta?.lastError)
-    }
-
     suspend fun refreshSpells(): Result<Unit> = runCatching {
+        val meta = cacheDao.getMeta(KEY_SPELLS)
+        val age = System.currentTimeMillis() - (meta?.lastUpdated ?: 0L)
+        if (age < 60 * 60 * 1000L) {
+            return@runCatching
+        }
         val remote = spellApi.getAllSpells()
         cacheDao.replaceSpells(remote.map { it.toEntity() })
         cacheDao.upsertMeta(CacheMetaEntity(KEY_SPELLS, System.currentTimeMillis(), null))
@@ -76,4 +69,12 @@ class CatalogCacheRepository @Inject constructor(
             )
         )
     }
+
+
+    suspend fun searchSpells(query: String): CachedList<SpellDto> {
+        val spells = cacheDao.searchSpells(query, SEARCH_LIMIT).map { it.toDto() }
+        val meta = cacheDao.getMeta(KEY_SPELLS)
+        return CachedList(spells, meta?.lastUpdated, meta?.lastError)
+    }
+
 }
